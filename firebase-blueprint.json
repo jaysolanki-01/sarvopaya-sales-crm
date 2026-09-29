@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "User": {
+      "title": "Corporate User Account",
+      "description": "Authenticated employee user with mandatory corporate email, RBAC isolation, and approval status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "SALES_EXECUTIVE"] },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "PENDING_APPROVAL"] },
+        "username": { "type": "string" },
+        "avatar": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "approvedAt": { "type": "string" },
+        "requestedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "email", "role", "status"]
+    },
+    "Lead": {
+      "title": "Sales Lead & Opportunity",
+      "description": "Lead and commercial opportunity with sales rep assignment, contact info, stages, and timezone.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "company": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "country": { "type": "string" },
+        "timezone": { "type": "string" },
+        "source": { "type": "string" },
+        "stage": { "type": "string" },
+        "status": { "type": "string" },
+        "dealValue": { "type": "number" },
+        "currency": { "type": "string" },
+        "probability": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "nextAction": { "type": "string" },
+        "nextFollowUpDate": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "company", "name", "phone", "ownerId", "stage", "status"]
+    },
+    "Meeting": {
+      "title": "Sales Demo & Meeting",
+      "description": "Client meeting or product demonstration scheduled with employee and client.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "leadId": { "type": "string" },
+        "leadCompany": { "type": "string" },
+        "leadContact": { "type": "string" },
+        "leadPhone": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "meetingType": { "type": "string" },
+        "meetLink": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "leadId", "userId", "title", "date", "startTime"]
+    },
+    "EmailNotificationQueue": {
+      "title": "Firebase Cloud Function Outbound Email Dispatch Queue",
+      "description": "Outbound email alerts processed by Cloud Functions for lead assignment and approaching meeting alerts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "recipientEmail": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "recipientUserId": { "type": "string" },
+        "subject": { "type": "string" },
+        "htmlBody": { "type": "string" },
+        "textBody": { "type": "string" },
+        "triggerType": { "type": "string", "enum": ["LEAD_ASSIGNED", "MEETING_APPROACHING", "LEAD_STATUS_UPDATE"] },
+        "entityId": { "type": "string" },
+        "entityName": { "type": "string" },
+        "scheduledFor": { "type": "string" },
+        "status": { "type": "string", "enum": ["QUEUED", "SENT", "FAILED"] },
+        "sentAt": { "type": "string" },
+        "error": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "recipientEmail", "subject", "triggerType", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "entity": "User",
+      "description": "User profile directory with role-based access control rules"
+    },
+    "leads": {
+      "entity": "Lead",
+      "description": "Sales leads and opportunities"
+    },
+    "meetings": {
+      "entity": "Meeting",
+      "description": "Scheduled sales and client meetings"
+    },
+    "mail_queue": {
+      "entity": "EmailNotificationQueue",
+      "description": "Automated email notification queue consumed by Firebase Cloud Functions"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' ||
+         request.auth.token.email == 'jay.sarvopaya@gmail.com');
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() || (isAuthenticated() && request.auth.uid == userId);
+      allow delete: if isAdmin();
+    }
+
+    // Leads Collection: Isolated RBAC (Reps can only read/write their own assigned leads, Admins see all)
+    match /leads/{leadId} {
+      allow read, write: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isAuthenticated();
+    }
+
+    // Meetings Collection
+    match /meetings/{meetingId} {
+      allow read, write: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated();
+    }
+
+    // Email Notification Queue: Written by client when actions occur; Cloud Functions trigger & mark sent
+    match /mail_queue/{mailId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && (isAdmin() || resource.data.recipientUserId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

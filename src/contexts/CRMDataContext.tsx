@@ -1,0 +1,652 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  Lead,
+  FollowUp,
+  Meeting,
+  Activity,
+  PricingEntry,
+  AuditLog,
+  Notification,
+  PipelineStage,
+} from '../types';
+import {
+  INITIAL_LEADS,
+  INITIAL_FOLLOW_UPS,
+  INITIAL_MEETINGS,
+  INITIAL_ACTIVITIES,
+  INITIAL_PRICING_HISTORY,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_NOTIFICATIONS,
+} from '../data/mockData';
+import { useAuth } from './AuthContext';
+import { EmailNotificationService } from '../services/emailNotificationService';
+
+interface CRMDataContextType {
+  // Leads
+  leads: Lead[];
+  accessibleLeads: Lead[];
+  addLead: (lead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'ownerId' | 'ownerName'>) => Lead;
+  updateLead: (id: string, updates: Partial<Lead>) => void;
+  deleteLead: (id: string) => void;
+  updateLeadStage: (id: string, newStage: PipelineStage) => void;
+  reassignLead: (leadId: string, newOwnerId: string) => void;
+  checkDuplicateLead: (phone: string, email: string, company: string) => Lead | undefined;
+
+  // Pricing
+  pricingHistory: PricingEntry[];
+  addPricingEntry: (leadId: string, amount: number, discountAmount: number, notes?: string) => void;
+
+  // Follow-ups
+  followUps: FollowUp[];
+  accessibleFollowUps: FollowUp[];
+  addFollowUp: (followUp: Omit<FollowUp, 'id' | 'createdAt' | 'userId' | 'userName' | 'status'>) => void;
+  completeFollowUp: (id: string, notes?: string) => void;
+
+  // Meetings
+  meetings: Meeting[];
+  accessibleMeetings: Meeting[];
+  addMeeting: (meeting: Omit<Meeting, 'id' | 'createdAt' | 'userId' | 'userName'>) => Meeting;
+  updateMeetingDebrief: (id: string, debrief: Partial<Meeting>) => void;
+
+  // Activities
+  activities: Activity[];
+  getLeadActivities: (leadId: string) => Activity[];
+  addActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'userId' | 'userName'>) => void;
+
+  // Audit Logs (Admin only)
+  auditLogs: AuditLog[];
+
+  // Notifications
+  notifications: Notification[];
+  markNotificationRead: (id: string) => void;
+  unreadCount: number;
+
+  // Admin filter: "ALL" | "MY_LEADS" | "EMPLOYEE"
+  adminLeadFilter: 'ALL' | 'MY_LEADS' | string;
+  setAdminLeadFilter: (filter: 'ALL' | 'MY_LEADS' | string) => void;
+}
+
+const CRMDataContext = createContext<CRMDataContextType | undefined>(undefined);
+
+export const CRMDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser, isAdmin, users } = useAuth();
+
+  // Load from local storage or mock
+  const [leads, setLeads] = useState<Lead[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_leads');
+    return saved ? JSON.parse(saved) : INITIAL_LEADS;
+  });
+
+  const [pricingHistory, setPricingHistory] = useState<PricingEntry[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_pricing');
+    return saved ? JSON.parse(saved) : INITIAL_PRICING_HISTORY;
+  });
+
+  const [followUps, setFollowUps] = useState<FollowUp[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_followups');
+    return saved ? JSON.parse(saved) : INITIAL_FOLLOW_UPS;
+  });
+
+  const [meetings, setMeetings] = useState<Meeting[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_meetings');
+    return saved ? JSON.parse(saved) : INITIAL_MEETINGS;
+  });
+
+  const [activities, setActivities] = useState<Activity[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_activities');
+    return saved ? JSON.parse(saved) : INITIAL_ACTIVITIES;
+  });
+
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_audit_logs');
+    return saved ? JSON.parse(saved) : INITIAL_AUDIT_LOGS;
+  });
+
+  const [notifications, setNotifications] = useState<Notification[]>(() => {
+    const saved = localStorage.getItem('sarvopaya_notifications');
+    return saved ? JSON.parse(saved) : INITIAL_NOTIFICATIONS;
+  });
+
+  const [adminLeadFilter, setAdminLeadFilter] = useState<'ALL' | 'MY_LEADS' | string>('ALL');
+
+  // Sync to local storage
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_leads', JSON.stringify(leads));
+  }, [leads]);
+
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_pricing', JSON.stringify(pricingHistory));
+  }, [pricingHistory]);
+
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_followups', JSON.stringify(followUps));
+  }, [followUps]);
+
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_meetings', JSON.stringify(meetings));
+  }, [meetings]);
+
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_activities', JSON.stringify(activities));
+  }, [activities]);
+
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_audit_logs', JSON.stringify(auditLogs));
+  }, [auditLogs]);
+
+  useEffect(() => {
+    localStorage.setItem('sarvopaya_notifications', JSON.stringify(notifications));
+  }, [notifications]);
+
+  // STRICT RBAC FILTERING:
+  // If user is ADMIN: accesses according to adminLeadFilter
+  // If user is SALES_EXECUTIVE: CAN ONLY ACCESS leads where ownerId === currentUser.id
+  const accessibleLeads = leads.filter((lead) => {
+    if (!currentUser) return false;
+    if (isAdmin) {
+      if (adminLeadFilter === 'MY_LEADS') {
+        return lead.ownerId === currentUser.id;
+      }
+      if (adminLeadFilter !== 'ALL') {
+        return lead.ownerId === adminLeadFilter;
+      }
+      return true;
+    }
+    // Sales Executive restriction: Can ONLY see their own assigned leads
+    return lead.ownerId === currentUser.id;
+  });
+
+  const accessibleFollowUps = followUps.filter((fu) => {
+    if (!currentUser) return false;
+    if (isAdmin) return true;
+    return fu.userId === currentUser.id;
+  });
+
+  const accessibleMeetings = meetings.filter((m) => {
+    if (!currentUser) return false;
+    if (isAdmin) return true;
+    return m.userId === currentUser.id;
+  });
+
+  // Duplicate Check
+  const checkDuplicateLead = (phone: string, email: string, company: string): Lead | undefined => {
+    const cleanPhone = phone?.replace(/\D/g, '');
+    const cleanEmail = email?.trim().toLowerCase();
+    const cleanCompany = company?.trim().toLowerCase();
+
+    return leads.find((l) => {
+      const pMatch = cleanPhone && l.phone?.replace(/\D/g, '') === cleanPhone;
+      const eMatch = cleanEmail && l.email?.trim().toLowerCase() === cleanEmail;
+      const cMatch = cleanCompany && l.company?.trim().toLowerCase() === cleanCompany;
+      return pMatch || eMatch || cMatch;
+    });
+  };
+
+  // Add Lead
+  const addLead = (leadData: Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'ownerId' | 'ownerName'>): Lead => {
+    const ownerId = currentUser?.id || 'user-admin';
+    const ownerName = currentUser?.name || 'Administrator';
+
+    const newLead: Lead = {
+      ...leadData,
+      id: `lead-${Date.now()}`,
+      ownerId,
+      ownerName,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setLeads((prev) => [newLead, ...prev]);
+
+    // Initial Pricing Record
+    if (newLead.initialPricePitched > 0) {
+      const newPricing: PricingEntry = {
+        id: `pr-${Date.now()}`,
+        leadId: newLead.id,
+        amount: newLead.initialPricePitched,
+        currency: newLead.currency || 'INR',
+        discountAmount: newLead.discountOffered || 0,
+        discountPercentage: newLead.discountPercentage || 0,
+        notes: 'Initial deal pricing setup',
+        createdBy: ownerId,
+        createdByName: ownerName,
+        createdAt: new Date().toISOString(),
+      };
+      setPricingHistory((prev) => [newPricing, ...prev]);
+    }
+
+    // Auto Activity
+    const newActivity: Activity = {
+      id: `act-${Date.now()}`,
+      leadId: newLead.id,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      type: 'NOTE',
+      title: 'Lead Created',
+      description: `New lead created from ${newLead.source} by ${currentUser.name}. Stage: ${newLead.stage}`,
+      createdAt: new Date().toISOString(),
+    };
+    setActivities((prev) => [newActivity, ...prev]);
+
+    // Audit Log
+    const newAudit: AuditLog = {
+      id: `log-${Date.now()}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      entityType: 'LEAD',
+      entityId: newLead.id,
+      entityName: newLead.company,
+      action: 'Created New Lead',
+      oldValue: '—',
+      newValue: `${newLead.company} (${newLead.name})`,
+      createdAt: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => [newAudit, ...prev]);
+
+    // Dispatch Firebase Cloud Function Email Alert to assigned employee
+    const assignedUser = users.find((u) => u.id === ownerId);
+    if (assignedUser) {
+      EmailNotificationService.triggerLeadAssignedAlert(
+        newLead,
+        assignedUser,
+        currentUser?.name || 'Administrator'
+      );
+    }
+
+    return newLead;
+  };
+
+  // Update Lead
+  const updateLead = (id: string, updates: Partial<Lead>) => {
+    setLeads((prev) =>
+      prev.map((l) => {
+        if (l.id === id) {
+          const updated = { ...l, ...updates, updatedAt: new Date().toISOString() };
+          
+          // Check for deal value changes for audit
+          if (updates.dealValue !== undefined && updates.dealValue !== l.dealValue) {
+            setAuditLogs((aPrev) => [
+              {
+                id: `log-${Date.now()}`,
+                userId: currentUser.id,
+                userName: currentUser.name,
+                entityType: 'PRICING',
+                entityId: l.id,
+                entityName: l.company,
+                action: 'Deal Value Changed',
+                oldValue: `${l.currency} ${l.dealValue.toLocaleString()}`,
+                newValue: `${updated.currency} ${updated.dealValue.toLocaleString()}`,
+                createdAt: new Date().toISOString(),
+              },
+              ...aPrev,
+            ]);
+          }
+
+          return updated;
+        }
+        return l;
+      })
+    );
+  };
+
+  const deleteLead = (id: string) => {
+    setLeads((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  // Drag and drop stage change with activity recording
+  const updateLeadStage = (id: string, newStage: PipelineStage) => {
+    const targetLead = leads.find((l) => l.id === id);
+    if (!targetLead || targetLead.stage === newStage) return;
+
+    const oldStage = targetLead.stage;
+    updateLead(id, { stage: newStage });
+
+    // Activity
+    const act: Activity = {
+      id: `act-${Date.now()}`,
+      leadId: id,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      type: 'STAGE_CHANGE',
+      title: 'Stage Moved',
+      description: `Moved stage from ${oldStage.replace('_', ' ')} to ${newStage.replace('_', ' ')}`,
+      createdAt: new Date().toISOString(),
+    };
+    setActivities((prev) => [act, ...prev]);
+
+    // Audit
+    const audit: AuditLog = {
+      id: `log-${Date.now()}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      entityType: 'STATUS',
+      entityId: id,
+      entityName: targetLead.company,
+      action: 'Pipeline Stage Updated',
+      oldValue: oldStage,
+      newValue: newStage,
+      createdAt: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => [audit, ...prev]);
+  };
+
+  // Admin reassign lead
+  const reassignLead = (leadId: string, newOwnerId: string) => {
+    const targetUser = users.find((u) => u.id === newOwnerId);
+    const targetLead = leads.find((l) => l.id === leadId);
+    if (!targetUser || !targetLead) return;
+
+    const oldOwnerName = targetLead.ownerName;
+
+    updateLead(leadId, {
+      ownerId: targetUser.id,
+      ownerName: targetUser.name,
+    });
+
+    // Notify new owner
+    const newNotif: Notification = {
+      id: `notif-${Date.now()}`,
+      userId: targetUser.id,
+      title: 'New Lead Assigned to You',
+      message: `${targetLead.company} (${targetLead.name}) was assigned to you by ${currentUser.name}.`,
+      type: 'ASSIGNMENT',
+      read: false,
+      createdAt: new Date().toISOString(),
+    };
+    setNotifications((prev) => [newNotif, ...prev]);
+
+    // Dispatch Firebase Cloud Function Email Alert to employee's official email
+    EmailNotificationService.triggerLeadAssignedAlert(
+      { ...targetLead, ownerId: targetUser.id, ownerName: targetUser.name },
+      targetUser,
+      currentUser.name
+    );
+
+    // Activity
+    const act: Activity = {
+      id: `act-${Date.now()}`,
+      leadId: leadId,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      type: 'ASSIGNMENT',
+      title: 'Ownership Reassigned',
+      description: `Assigned to ${targetUser.name} by ${currentUser.name} (Previously: ${oldOwnerName})`,
+      createdAt: new Date().toISOString(),
+    };
+    setActivities((prev) => [act, ...prev]);
+
+    // Audit Log
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        userId: currentUser.id,
+        userName: currentUser.name,
+        entityType: 'ASSIGNMENT',
+        entityId: leadId,
+        entityName: targetLead.company,
+        action: 'Lead Owner Reassigned',
+        oldValue: oldOwnerName,
+        newValue: targetUser.name,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  // Add Pricing Record
+  const addPricingEntry = (leadId: string, amount: number, discountAmount: number = 0, notes?: string) => {
+    const targetLead = leads.find((l) => l.id === leadId);
+    if (!targetLead) return;
+
+    const discountPercentage = amount > 0 ? (discountAmount / amount) * 100 : 0;
+    const finalDealValue = Math.max(0, amount - discountAmount);
+
+    const newPricing: PricingEntry = {
+      id: `pr-${Date.now()}`,
+      leadId,
+      amount,
+      currency: targetLead.currency || 'INR',
+      discountAmount,
+      discountPercentage: Math.round(discountPercentage * 10) / 10,
+      notes,
+      createdBy: currentUser.id,
+      createdByName: currentUser.name,
+      createdAt: new Date().toISOString(),
+    };
+
+    setPricingHistory((prev) => [newPricing, ...prev]);
+
+    // Update lead values
+    updateLead(leadId, {
+      latestPricePitched: amount,
+      discountOffered: discountAmount,
+      discountPercentage: Math.round(discountPercentage * 10) / 10,
+      dealValue: finalDealValue,
+      expectedRevenue: Math.round(finalDealValue * (targetLead.probability / 100)),
+    });
+
+    // Add activity
+    setActivities((prev) => [
+      {
+        id: `act-${Date.now()}`,
+        leadId,
+        userId: currentUser.id,
+        userName: currentUser.name,
+        type: 'PRICE_UPDATE',
+        title: 'Pricing Revision Logged',
+        description: `Pitched: ${targetLead.currency} ${amount.toLocaleString()}${discountAmount > 0 ? ` (Discount: ${targetLead.currency} ${discountAmount.toLocaleString()})` : ''}. ${notes || ''}`,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  // Follow-ups
+  const addFollowUp = (data: Omit<FollowUp, 'id' | 'createdAt' | 'userId' | 'userName' | 'status'>) => {
+    const newFU: FollowUp = {
+      ...data,
+      id: `fu-${Date.now()}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      status: 'PENDING',
+      createdAt: new Date().toISOString(),
+    };
+
+    setFollowUps((prev) => [newFU, ...prev]);
+
+    // Update lead next follow up snapshot
+    updateLead(data.leadId, {
+      nextAction: data.action,
+      nextFollowUpDate: data.dueDate,
+      nextFollowUpTime: data.dueTime,
+    });
+
+    // Activity
+    setActivities((prev) => [
+      {
+        id: `act-${Date.now()}`,
+        leadId: data.leadId,
+        userId: currentUser.id,
+        userName: currentUser.name,
+        type: 'FOLLOW_UP',
+        title: `Follow-up Scheduled: ${data.action}`,
+        description: `Scheduled for ${data.dueDate} at ${data.dueTime}. Note: ${data.notes || 'None'}`,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const completeFollowUp = (id: string, notes?: string) => {
+    setFollowUps((prev) =>
+      prev.map((fu) => {
+        if (fu.id === id) {
+          const updated = {
+            ...fu,
+            status: 'COMPLETED' as const,
+            completedAt: new Date().toISOString(),
+            completedNotes: notes,
+          };
+
+          // Record in activity
+          setActivities((aPrev) => [
+            {
+              id: `act-${Date.now()}`,
+              leadId: fu.leadId,
+              userId: currentUser.id,
+              userName: currentUser.name,
+              type: 'FOLLOW_UP',
+              title: `Follow-up Completed: ${fu.action}`,
+              description: notes || 'Completed as scheduled.',
+              createdAt: new Date().toISOString(),
+            },
+            ...aPrev,
+          ]);
+
+          return updated;
+        }
+        return fu;
+      })
+    );
+  };
+
+  // Meetings
+  const addMeeting = (data: Omit<Meeting, 'id' | 'createdAt' | 'userId' | 'userName'>): Meeting => {
+    const newMeeting: Meeting = {
+      ...data,
+      id: `meet-${Date.now()}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      googleCalendarEventId: `gcal-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMeetings((prev) => [newMeeting, ...prev]);
+
+    // Lead stage & snapshot
+    updateLead(data.leadId, {
+      stage: 'MEETING_SCHEDULED',
+      status: 'Meeting Pending',
+    });
+
+    // Activity
+    setActivities((prev) => [
+      {
+        id: `act-${Date.now()}`,
+        leadId: data.leadId,
+        userId: currentUser.id,
+        userName: currentUser.name,
+        type: 'MEETING',
+        title: `Meeting Scheduled: ${data.title}`,
+        description: `${data.meetingType} on ${data.date} at ${data.time} (${data.clientTimezone}).`,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+
+    // Dispatch Firebase Cloud Function Approaching Meeting Alert to host employee
+    const hostUser = users.find((u) => u.id === currentUser.id);
+    if (hostUser) {
+      EmailNotificationService.triggerApproachingMeetingAlert(newMeeting, hostUser, 15);
+    }
+
+    return newMeeting;
+  };
+
+  const updateMeetingDebrief = (id: string, debrief: Partial<Meeting>) => {
+    setMeetings((prev) =>
+      prev.map((m) => {
+        if (m.id === id) {
+          const updated = { ...m, ...debrief, status: 'Completed' as const };
+
+          // Activity
+          setActivities((aPrev) => [
+            {
+              id: `act-${Date.now()}`,
+              leadId: m.leadId,
+              userId: currentUser.id,
+              userName: currentUser.name,
+              type: 'MEETING',
+              title: `Meeting Debrief: ${m.title}`,
+              description: `Summary: ${debrief.summary || 'Completed'}. Client Interest: ${debrief.clientInterest || 'N/A'}. Next Step: ${debrief.nextStep || 'Follow-up'}`,
+              createdAt: new Date().toISOString(),
+            },
+            ...aPrev,
+          ]);
+
+          return updated;
+        }
+        return m;
+      })
+    );
+  };
+
+  const getLeadActivities = (leadId: string): Activity[] => {
+    return activities.filter((a) => a.leadId === leadId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  };
+
+  const addActivity = (data: Omit<Activity, 'id' | 'createdAt' | 'userId' | 'userName'>) => {
+    const newAct: Activity = {
+      ...data,
+      id: `act-${Date.now()}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      createdAt: new Date().toISOString(),
+    };
+    setActivities((prev) => [newAct, ...prev]);
+  };
+
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  };
+
+  const unreadCount = notifications.filter(
+    (n) => !n.read && (n.userId === currentUser.id || isAdmin)
+  ).length;
+
+  return (
+    <CRMDataContext.Provider
+      value={{
+        leads,
+        accessibleLeads,
+        addLead,
+        updateLead,
+        deleteLead,
+        updateLeadStage,
+        reassignLead,
+        checkDuplicateLead,
+        pricingHistory,
+        addPricingEntry,
+        followUps,
+        accessibleFollowUps,
+        addFollowUp,
+        completeFollowUp,
+        meetings,
+        accessibleMeetings,
+        addMeeting,
+        updateMeetingDebrief,
+        activities,
+        getLeadActivities,
+        addActivity,
+        auditLogs,
+        notifications,
+        markNotificationRead,
+        unreadCount,
+        adminLeadFilter,
+        setAdminLeadFilter,
+      }}
+    >
+      {children}
+    </CRMDataContext.Provider>
+  );
+};
+
+export const useCRMData = () => {
+  const context = useContext(CRMDataContext);
+  if (!context) {
+    throw new Error('useCRMData must be used within a CRMDataProvider');
+  }
+  return context;
+};
