@@ -27,10 +27,10 @@ import {
   DiscordWebhookConfig,
   DiscordDispatchLog,
 } from '../../services/discordNotificationService';
-import { MessageSquare, MessageCircle } from 'lucide-react';
+import { MessageSquare, MessageCircle, Sparkles } from 'lucide-react';
 
 export const IntegrationsSettingsView: React.FC = () => {
-  const { accessibleLeads, meetings } = useCRMData();
+  const { accessibleLeads, meetings, followUps } = useCRMData();
   const { users, currentUser } = useAuth();
 
   // Brevo state
@@ -161,6 +161,34 @@ export const IntegrationsSettingsView: React.FC = () => {
     }, 600);
   };
 
+  // Test Cloud Function Trigger: Daily Morning Activity Brief
+  const handleTestMorningBrief = () => {
+    setIsSimulatingFunction(true);
+    const targetUser = currentUser || users[0];
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayMeetings = meetings.filter((m) => m.date === todayStr);
+    const todayFollowUps = followUps.filter((f) => f.dueDate === todayStr);
+    const urgentLeads = accessibleLeads.filter(
+      (l) => l.priority === 'URGENT' || l.priority === 'HIGH'
+    );
+
+    setTimeout(() => {
+      EmailNotificationService.triggerMorningDailyBrief(
+        targetUser,
+        todayMeetings,
+        todayFollowUps,
+        urgentLeads,
+        window.location.origin
+      );
+      refreshMailQueue();
+      setIsSimulatingFunction(false);
+      setTestNotice(
+        `Daily Morning Brief Cloud Function triggered! Curated daily schedule email sent to ${targetUser.name} (${targetUser.email}).`
+      );
+      setTimeout(() => setTestNotice(null), 5000);
+    }, 600);
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -212,7 +240,16 @@ export const IntegrationsSettingsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleTestMorningBrief}
+              disabled={isSimulatingFunction}
+              className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Test "Morning Brief" Trigger</span>
+            </button>
+
             <button
               onClick={handleTestLeadAssignedAlert}
               disabled={isSimulatingFunction}
@@ -237,8 +274,21 @@ export const IntegrationsSettingsView: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
             <div className="flex items-center justify-between font-bold text-slate-800">
-              <span>Trigger 1: onLeadAssigned</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">Firestore Event</span>
+              <span>Trigger 1: morningDailyBrief</span>
+              <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">Daily Cron (08:30 AM)</span>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Scans today&apos;s meetings, pending follow-ups, and urgent leads to compile and dispatch an automated morning agenda email.
+            </p>
+            <div className="text-[10px] font-mono text-slate-400 pt-1">
+              Schedule: 30 8 * * * (Every morning at 08:30 AM)
+            </div>
+          </div>
+
+          <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+            <div className="flex items-center justify-between font-bold text-slate-800">
+              <span>Trigger 2: onLeadAssigned</span>
+              <span className="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800">Firestore Event</span>
             </div>
             <p className="text-[11px] text-slate-500">
               Fires automatically when a lead is created or ownership is reassigned to any sales representative.
@@ -250,27 +300,14 @@ export const IntegrationsSettingsView: React.FC = () => {
 
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
             <div className="flex items-center justify-between font-bold text-slate-800">
-              <span>Trigger 2: checkApproachingMeetings</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">Cloud Cron</span>
+              <span>Trigger 3: checkApproachingMeetings</span>
+              <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">Cloud Cron (5m)</span>
             </div>
             <p className="text-[11px] text-slate-500">
               Automated scheduler running every 5 minutes to dispatch reminders 15 minutes before scheduled meetings.
             </p>
             <div className="text-[10px] font-mono text-slate-400 pt-1">
-              Schedule: every 5 minutes (IST & UTC sync)
-            </div>
-          </div>
-
-          <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-            <div className="flex items-center justify-between font-bold text-slate-800">
-              <span>Corporate Email Validation</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800">Verified</span>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Emails are sent strictly to pre-approved corporate email credentials (e.g. rahul.sharma@sarvopaya.com).
-            </p>
-            <div className="text-[10px] font-mono text-slate-400 pt-1">
-              Sender: notifications@sarvopaya.com
+              Schedule: */5 * * * * (Sync with Google Meet)
             </div>
           </div>
         </div>

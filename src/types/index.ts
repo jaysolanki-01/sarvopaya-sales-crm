@@ -138,9 +138,16 @@ export interface Activity {
     | 'MEETING'
     | 'NOTE'
     | 'PRICING_UPDATE'
+    | 'PRICE_UPDATE'
+    | 'PROPOSAL'
+    | 'QUOTATION'
+    | 'FOLLOW_UP'
+    | 'ASSIGNMENT'
     | 'TASK_COMPLETED';
+  title?: string;
   description: string;
-  timestamp: string;
+  createdAt: string;
+  timestamp?: string;
   metadata?: Record<string, any>;
 }
 

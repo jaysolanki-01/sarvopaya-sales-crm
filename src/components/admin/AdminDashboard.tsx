@@ -14,6 +14,8 @@ import {
   BarChart3,
   Layers,
   ArrowRight,
+  Mail,
+  Sparkles,
 } from 'lucide-react';
 import {
   BarChart,
@@ -33,6 +35,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../utils/timezone';
 import { PipelineStage } from '../../types';
 import { AllClientsMap } from '../dashboard/AllClientsMap';
+import { CommandCenterDateExportBar, DateFilterPreset } from '../dashboard/CommandCenterDateExportBar';
+import { RecentActivityFeed } from '../dashboard/RecentActivityFeed';
+import { MorningBriefModal } from '../common/MorningBriefModal';
 
 interface AdminDashboardProps {
   onSelectLead: (leadId: string) => void;
@@ -45,19 +50,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onOpenPipeline,
   onOpenTeam,
 }) => {
-  const { leads, followUps, meetings, adminLeadFilter, setAdminLeadFilter } = useCRMData();
+  const { leads, followUps, meetings, activities, adminLeadFilter, setAdminLeadFilter } = useCRMData();
   const { users } = useAuth();
 
   const [activeChartMetric, setActiveChartMetric] = useState<'pipeline' | 'conversion' | 'combined'>('combined');
+  const [dateFilterPreset, setDateFilterPreset] = useState<DateFilterPreset>('ALL_TIME');
+  const [dateStart, setDateStart] = useState<string>('');
+  const [dateEnd, setDateEnd] = useState<string>('');
+  const [showMorningBriefModal, setShowMorningBriefModal] = useState(false);
 
-  // Filter leads based on Admin selected rep or "ALL" or "MY_LEADS"
+  const handleDateRangeChange = (preset: DateFilterPreset, start: string, end: string) => {
+    setDateFilterPreset(preset);
+    setDateStart(start);
+    setDateEnd(end);
+  };
+
+  // Filter leads based on Admin selected rep or "ALL" or "MY_LEADS" AND Date range
   const filteredLeads = leads.filter((l) => {
-    if (adminLeadFilter === 'MY_LEADS') {
-      return l.ownerId === 'user-admin';
+    // Rep Filter
+    if (adminLeadFilter === 'MY_LEADS' && l.ownerId !== 'user-admin') {
+      return false;
     }
-    if (adminLeadFilter !== 'ALL') {
-      return l.ownerId === adminLeadFilter;
+    if (adminLeadFilter !== 'ALL' && adminLeadFilter !== 'MY_LEADS' && l.ownerId !== adminLeadFilter) {
+      return false;
     }
+
+    // Date Range Filter
+    if (dateFilterPreset !== 'ALL_TIME' && dateStart && dateEnd) {
+      const leadDate = (l.createdAt || '').slice(0, 10);
+      if (leadDate < dateStart || leadDate > dateEnd) {
+        return false;
+      }
+    }
+
     return true;
   });
 
@@ -95,7 +120,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // RECHARTS DATA PREPARATION BY EMPLOYEE
   // ==========================================
   const employeePerformanceData = users.map((user) => {
-    const userLeads = leads.filter((l) => l.ownerId === user.id);
+    const userLeads = leads.filter((l) => {
+      if (l.ownerId !== user.id) return false;
+      if (dateFilterPreset !== 'ALL_TIME' && dateStart && dateEnd) {
+        const leadDate = (l.createdAt || '').slice(0, 10);
+        if (leadDate < dateStart || leadDate > dateEnd) return false;
+      }
+      return true;
+    });
     const userWonLeads = userLeads.filter((l) => l.stage === 'WON');
     const userLostLeads = userLeads.filter((l) => l.stage === 'LOST');
     const userActiveLeads = userLeads.filter((l) => l.stage !== 'WON' && l.stage !== 'LOST');
@@ -176,48 +208,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </p>
         </div>
 
-        {/* Global Admin Perspective Segmented Control */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80 self-start md:self-auto">
+        {/* Global Admin Perspective Segmented Control & Morning Brief CTA */}
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <button
-            onClick={() => setAdminLeadFilter('ALL')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-              adminLeadFilter === 'ALL'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            onClick={() => setShowMorningBriefModal(true)}
+            className="px-3.5 py-1.5 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer border border-slate-700"
+            title="Automated Morning Email Brief"
           >
-            All Company Data
+            <Mail className="w-3.5 h-3.5 text-[#E53935]" />
+            <span>Morning Brief Email</span>
           </button>
 
-          <button
-            onClick={() => setAdminLeadFilter('MY_LEADS')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-              adminLeadFilter === 'MY_LEADS'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            My Personal Leads
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+            <button
+              onClick={() => setAdminLeadFilter('ALL')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                adminLeadFilter === 'ALL'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All Company Data
+            </button>
 
-          <select
-            value={adminLeadFilter.startsWith('user-') && adminLeadFilter !== 'MY_LEADS' ? adminLeadFilter : ''}
-            onChange={(e) => {
-              if (e.target.value) setAdminLeadFilter(e.target.value);
-            }}
-            className="text-xs font-semibold px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-700 outline-none"
-          >
-            <option value="">By Sales Rep...</option>
-            {users
-              .filter((u) => u.id !== 'user-admin')
-              .map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-          </select>
+            <button
+              onClick={() => setAdminLeadFilter('MY_LEADS')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                adminLeadFilter === 'MY_LEADS'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              My Personal Leads
+            </button>
+
+            <select
+              value={adminLeadFilter.startsWith('user-') && adminLeadFilter !== 'MY_LEADS' ? adminLeadFilter : ''}
+              onChange={(e) => {
+                if (e.target.value) setAdminLeadFilter(e.target.value);
+              }}
+              className="text-xs font-semibold px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-700 outline-none"
+            >
+              <option value="">By Sales Rep...</option>
+              {users
+                .filter((u) => u.id !== 'user-admin')
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+            </select>
+          </div>
         </div>
       </div>
+
+      {/* Date Range Selector & Data Export Tool */}
+      <CommandCenterDateExportBar
+        leads={filteredLeads}
+        onDateRangeChange={handleDateRangeChange}
+        filteredCount={filteredLeads.length}
+        totalCount={leads.length}
+      />
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -642,6 +693,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           })}
         </div>
       </div>
+
+      {/* Real-time Recent Activity Feed */}
+      <RecentActivityFeed
+        activities={activities}
+        leads={leads}
+        onSelectLead={onSelectLead}
+        maxItems={15}
+        title="Command Center Live Activity Stream"
+      />
+
+      {/* Automated Morning Daily Brief Modal */}
+      <MorningBriefModal
+        isOpen={showMorningBriefModal}
+        onClose={() => setShowMorningBriefModal(false)}
+      />
     </div>
   );
 };

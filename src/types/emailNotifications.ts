@@ -1,7 +1,8 @@
 export type EmailTriggerType =
   | 'LEAD_ASSIGNED'
   | 'MEETING_APPROACHING'
-  | 'LEAD_STATUS_UPDATE';
+  | 'LEAD_STATUS_UPDATE'
+  | 'MORNING_DAILY_BRIEF';
 
 export interface EmailNotificationItem {
   id: string;

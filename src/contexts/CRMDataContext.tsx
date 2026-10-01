@@ -264,6 +264,52 @@ export const CRMDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (l.id === id) {
           const updated = { ...l, ...updates, updatedAt: new Date().toISOString() };
           
+          // Check for status changes for activity feed and audit
+          if (updates.status !== undefined && updates.status !== l.status) {
+            const act: Activity = {
+              id: `act-${Date.now()}`,
+              leadId: l.id,
+              userId: currentUser.id,
+              userName: currentUser.name,
+              type: 'STATUS_CHANGE',
+              title: `Status: ${updates.status}`,
+              description: `Status changed from "${l.status}" to "${updates.status}" by ${currentUser.name}.`,
+              createdAt: new Date().toISOString(),
+            };
+            setActivities((aPrev) => [act, ...aPrev]);
+
+            setAuditLogs((aPrev) => [
+              {
+                id: `log-${Date.now()}`,
+                userId: currentUser.id,
+                userName: currentUser.name,
+                entityType: 'LEAD',
+                entityId: l.id,
+                entityName: l.company,
+                action: 'Lead Status Updated',
+                oldValue: l.status,
+                newValue: updates.status || '',
+                createdAt: new Date().toISOString(),
+              },
+              ...aPrev,
+            ]);
+          }
+
+          // Check for stage changes for activity feed (if changed via updateLead)
+          if (updates.stage !== undefined && updates.stage !== l.stage) {
+            const act: Activity = {
+              id: `act-${Date.now() + 1}`,
+              leadId: l.id,
+              userId: currentUser.id,
+              userName: currentUser.name,
+              type: 'STAGE_CHANGE',
+              title: `Stage: ${updates.stage.replace(/_/g, ' ')}`,
+              description: `Stage shifted from ${l.stage.replace(/_/g, ' ')} to ${updates.stage.replace(/_/g, ' ')}.`,
+              createdAt: new Date().toISOString(),
+            };
+            setActivities((aPrev) => [act, ...aPrev]);
+          }
+
           // Check for deal value changes for audit
           if (updates.dealValue !== undefined && updates.dealValue !== l.dealValue) {
             setAuditLogs((aPrev) => [

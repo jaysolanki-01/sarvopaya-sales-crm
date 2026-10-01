@@ -9,7 +9,7 @@
  */
 
 import { EmailNotificationItem, EmailTriggerType } from '../types/emailNotifications';
-import { User, Lead, Meeting } from '../types';
+import { User, Lead, Meeting, FollowUp, Activity } from '../types';
 import { formatCurrency, formatDate } from '../utils/timezone';
 
 const STORAGE_KEY = 'sarvopaya_cloud_function_mail_queue';
@@ -251,6 +251,248 @@ Preparation Checklist:
       triggerType: 'MEETING_APPROACHING',
       entityId: meeting.id,
       entityName: meeting.title,
+      status: 'SENT',
+      sentAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const currentQueue = this.getQueue();
+    this.saveQueue([queueItem, ...currentQueue]);
+    return queueItem;
+  }
+
+  /**
+   * Automated Daily Morning Schedule & Activity Brief (Shared to User Email)
+   * Dispatches comprehensive today's briefing: scheduled meetings, due follow-ups, urgent leads, and pipeline goals.
+   */
+  static triggerMorningDailyBrief(
+    user: User,
+    todayMeetings: Meeting[],
+    todayFollowUps: FollowUp[],
+    urgentLeads: Lead[],
+    appUrl: string = window.location.origin
+  ): EmailNotificationItem {
+    const today = new Date();
+    const dateFormatted = today.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+
+    const subject = `🌅 [Morning Brief] Today's Schedule & Action Items (${todayMeetings.length} Meetings · ${todayFollowUps.length} Follow-ups) - ${dateFormatted}`;
+
+    const textBody = `
+Good Morning ${user.name},
+
+Here is your automated Morning Daily Activity Brief for ${dateFormatted}:
+
+📅 MEETINGS TODAY (${todayMeetings.length}):
+${
+  todayMeetings.length === 0
+    ? 'No meetings scheduled for today.'
+    : todayMeetings
+        .map(
+          (m, idx) =>
+            `${idx + 1}. ${m.time} - ${m.title} (${m.leadCompany}) [${m.meetingType}] Link: ${m.googleMeetUrl || 'N/A'}`
+        )
+        .join('\n')
+}
+
+⏰ FOLLOW-UPS DUE TODAY (${todayFollowUps.length}):
+${
+  todayFollowUps.length === 0
+    ? 'No pending follow-ups due today.'
+    : todayFollowUps
+        .map(
+          (f, idx) =>
+            `${idx + 1}. [${f.dueTime}] ${f.action}: ${f.leadCompany} (${f.leadContact} - ${f.leadPhone}) Note: ${f.notes}`
+        )
+        .join('\n')
+}
+
+⚡ HIGH PRIORITY / URGENT LEADS (${urgentLeads.length}):
+${
+  urgentLeads.length === 0
+    ? 'No urgent leads require immediate triage.'
+    : urgentLeads
+        .slice(0, 5)
+        .map((l, idx) => `${idx + 1}. ${l.company} (${l.name}) - ${formatCurrency(l.dealValue, l.currency)} [${l.stage}]`)
+        .join('\n')
+}
+
+Open Sarvopaya CRM Workspace:
+${appUrl}
+    `.trim();
+
+    const htmlBody = `
+<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 620px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+  <!-- Header -->
+  <div style="background: #0F1115; padding: 24px; border-bottom: 3px solid #E53935;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <span style="color: #ffffff; font-weight: 900; font-size: 20px; letter-spacing: 0.05em;">SARVOPAYA</span>
+        <div style="color: #94a3b8; font-size: 11px; margin-top: 2px;">Automated Daily Morning Brief</div>
+      </div>
+      <div style="text-align: right;">
+        <span style="color: #ffffff; font-size: 11px; background: rgba(229, 57, 53, 0.25); border: 1px solid #E53935; padding: 4px 10px; border-radius: 6px; font-weight: bold;">
+          ${dateFormatted}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 24px 24px 12px; color: #1e293b;">
+    <h2 style="margin: 0 0 6px; font-size: 19px; color: #0f172a; font-weight: 800;">
+      Good Morning, ${user.name.split(' ')[0]} 👋
+    </h2>
+    <p style="margin: 0 0 20px; font-size: 13px; color: #64748b; line-height: 1.5;">
+      Here is your curated executive agenda for today. Complete your high-impact customer interactions to keep deals moving through the pipeline.
+    </p>
+
+    <!-- Top KPI Highlights -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+        <div style="font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">Meetings Today</div>
+        <div style="font-size: 22px; font-weight: 900; color: #7c3aed; margin-top: 4px;">${todayMeetings.length}</div>
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+        <div style="font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">Due Follow-ups</div>
+        <div style="font-size: 22px; font-weight: 900; color: #d97706; margin-top: 4px;">${todayFollowUps.length}</div>
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+        <div style="font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">Urgent Leads</div>
+        <div style="font-size: 22px; font-weight: 900; color: #dc2626; margin-top: 4px;">${urgentLeads.length}</div>
+      </div>
+    </div>
+
+    <!-- Section 1: Today's Scheduled Meetings -->
+    <div style="margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+        <span style="font-size: 13px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em;">
+          📅 1. Scheduled Meetings & Demos
+        </span>
+        <span style="font-size: 11px; color: #64748b; font-weight: bold;">${todayMeetings.length} on calendar</span>
+      </div>
+
+      ${
+        todayMeetings.length === 0
+          ? '<p style="font-size: 12px; color: #94a3b8; font-style: italic; margin: 8px 0;">No client meetings scheduled today. Great time for prospecting!</p>'
+          : todayMeetings
+              .map(
+                (m) => `
+        <div style="background: #fbfbfe; border: 1px solid #ede9fe; border-left: 4px solid #7c3aed; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <strong style="font-size: 13px; color: #1e1b4b;">${m.title}</strong>
+            <span style="font-size: 12px; font-weight: bold; color: #6d28d9; font-family: monospace;">${m.time}</span>
+          </div>
+          <div style="font-size: 12px; color: #475569; margin-top: 3px;">
+            Client: <strong>${m.leadCompany}</strong> (${m.leadName || m.attendees?.join(', ') || 'Prospect'})
+          </div>
+          <div style="margin-top: 6px; font-size: 11px;">
+            <span style="background: #ede9fe; color: #5b21b6; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${m.meetingType}</span>
+            ${
+              m.googleMeetUrl
+                ? `<a href="${m.googleMeetUrl}" style="color: #2563eb; font-weight: bold; margin-left: 8px; text-decoration: none;">Join Google Meet &rarr;</a>`
+                : ''
+            }
+          </div>
+        </div>`
+              )
+              .join('')
+      }
+    </div>
+
+    <!-- Section 2: Due Follow-ups -->
+    <div style="margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+        <span style="font-size: 13px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em;">
+          ⏰ 2. Follow-ups Requiring Action
+        </span>
+        <span style="font-size: 11px; color: #64748b; font-weight: bold;">${todayFollowUps.length} pending</span>
+      </div>
+
+      ${
+        todayFollowUps.length === 0
+          ? '<p style="font-size: 12px; color: #94a3b8; font-style: italic; margin: 8px 0;">All follow-ups are up to date.</p>'
+          : todayFollowUps
+              .map(
+                (f) => `
+        <div style="background: #fffdf5; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <strong style="font-size: 13px; color: #451a03;">${f.leadCompany}</strong>
+            <span style="font-size: 11px; font-weight: bold; color: #b45309; font-family: monospace;">Due: ${f.dueTime}</span>
+          </div>
+          <div style="font-size: 12px; color: #78350f; margin-top: 3px;">
+            Target: <strong>${f.leadContact}</strong> &middot; <a href="tel:${f.leadPhone}" style="color: #0284c7; text-decoration: none;">${f.leadPhone}</a>
+          </div>
+          <div style="font-size: 11px; color: #92400e; margin-top: 4px; background: #fef3c7; padding: 4px 8px; border-radius: 4px;">
+            <strong>Action:</strong> ${f.action} &mdash; <em>${f.notes || 'Routine check-in'}</em>
+          </div>
+        </div>`
+              )
+              .join('')
+      }
+    </div>
+
+    <!-- Section 3: High Priority Leads Requiring Touchpoint -->
+    ${
+      urgentLeads.length > 0
+        ? `
+    <div style="margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+        <span style="font-size: 13px; font-weight: 800; color: #dc2626; text-transform: uppercase; letter-spacing: 0.05em;">
+          ⚡ 3. High-Priority Deals
+        </span>
+        <span style="font-size: 11px; color: #dc2626; font-weight: bold;">Priority: Urgent / High</span>
+      </div>
+
+      ${urgentLeads
+        .slice(0, 4)
+        .map(
+          (l) => `
+        <div style="background: #fef2f2; border: 1px solid #fee2e2; border-left: 4px solid #ef4444; border-radius: 8px; padding: 10px 14px; margin-bottom: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <strong style="font-size: 12px; color: #991b1b;">${l.company}</strong>
+            <span style="font-size: 12px; font-weight: 800; color: #b91c1c; font-family: monospace;">${formatCurrency(l.dealValue, l.currency)}</span>
+          </div>
+          <div style="font-size: 11px; color: #7f1d1d; margin-top: 2px;">
+            Stage: <strong>${l.stage.replace(/_/g, ' ')}</strong> &middot; Next: ${l.nextAction || 'Outreach'}
+          </div>
+        </div>`
+        )
+        .join('')}
+    </div>`
+        : ''
+    }
+
+    <!-- Call to Action Button -->
+    <div style="text-align: center; margin: 28px 0 16px;">
+      <a href="${appUrl}" style="display: inline-block; background: #0F1115; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-weight: 800; font-size: 13px; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+        Open Sarvopaya Command Center &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div style="background: #f8fafc; padding: 14px 24px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; line-height: 1.4;">
+    Automated Morning Brief dispatched via Sarvopaya Cloud Functions to <strong>${user.email}</strong>.<br />
+    To adjust notification schedule or recipient email, visit Settings &rarr; Cloud Integrations.
+  </div>
+</div>
+    `.trim();
+
+    const queueItem: EmailNotificationItem = {
+      id: `email-brief-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      recipientEmail: user.email,
+      recipientName: user.name,
+      recipientUserId: user.id,
+      subject,
+      htmlBody,
+      textBody,
+      triggerType: 'MORNING_DAILY_BRIEF',
+      entityId: `daily-${today.toISOString().split('T')[0]}`,
+      entityName: `Morning Brief (${dateFormatted})`,
       status: 'SENT',
       sentAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),

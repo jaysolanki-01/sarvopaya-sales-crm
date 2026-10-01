@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Calendar,
   Clock,
@@ -8,11 +8,16 @@ import {
   Plus,
   ArrowRight,
   Video,
+  Mail,
+  Sparkles,
 } from 'lucide-react';
 import { useCRMData } from '../../contexts/CRMDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../utils/timezone';
 import { AllClientsMap } from '../dashboard/AllClientsMap';
+import { CommandCenterDateExportBar, DateFilterPreset } from '../dashboard/CommandCenterDateExportBar';
+import { RecentActivityFeed } from '../dashboard/RecentActivityFeed';
+import { MorningBriefModal } from '../common/MorningBriefModal';
 
 interface EmployeeDashboardProps {
   onSelectLead: (leadId: string) => void;
@@ -30,15 +35,37 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   onOpenPipeline,
 }) => {
   const { currentUser } = useAuth();
-  const { accessibleLeads, accessibleFollowUps, accessibleMeetings, completeFollowUp } = useCRMData();
+  const { accessibleLeads, accessibleFollowUps, accessibleMeetings, activities, completeFollowUp } = useCRMData();
 
   const userName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Sales Executive';
   const todayStr = new Date().toISOString().split('T')[0];
 
+  const [dateFilterPreset, setDateFilterPreset] = useState<DateFilterPreset>('ALL_TIME');
+  const [dateStart, setDateStart] = useState<string>('');
+  const [dateEnd, setDateEnd] = useState<string>('');
+  const [showMorningBriefModal, setShowMorningBriefModal] = useState(false);
+
+  const handleDateRangeChange = (preset: DateFilterPreset, start: string, end: string) => {
+    setDateFilterPreset(preset);
+    setDateStart(start);
+    setDateEnd(end);
+  };
+
+  // Date-filtered leads for this rep
+  const filteredLeads = accessibleLeads.filter((l) => {
+    if (dateFilterPreset !== 'ALL_TIME' && dateStart && dateEnd) {
+      const leadDate = (l.createdAt || '').slice(0, 10);
+      if (leadDate < dateStart || leadDate > dateEnd) {
+        return false;
+      }
+    }
+    return true;
+  });
+
   // My KPIs
-  const myActiveLeads = accessibleLeads.filter((l) => l.stage !== 'WON' && l.stage !== 'LOST');
+  const myActiveLeads = filteredLeads.filter((l) => l.stage !== 'WON' && l.stage !== 'LOST');
   const myPipelineValue = myActiveLeads.reduce((acc, l) => acc + (l.dealValue || 0), 0);
-  const myWonLeads = accessibleLeads.filter((l) => l.stage === 'WON');
+  const myWonLeads = filteredLeads.filter((l) => l.stage === 'WON');
   const myWonRevenue = myWonLeads.reduce((acc, l) => acc + (l.dealValue || 0), 0);
 
   // Today's Workload
@@ -67,6 +94,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
         {/* Rapid Actions */}
         <div className="flex flex-wrap items-center gap-2">
           <button
+            onClick={() => setShowMorningBriefModal(true)}
+            className="px-3.5 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 border border-slate-700"
+            title="Send or preview today's morning activity brief email"
+          >
+            <Mail className="w-4 h-4 text-[#E53935]" />
+            <span>Morning Brief Email</span>
+          </button>
+          <button
             onClick={onAddLead}
             className="px-4 py-2 bg-[#111215] hover:bg-black text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
           >
@@ -89,6 +124,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Date Range Selector & Data Export Tool */}
+      <CommandCenterDateExportBar
+        leads={filteredLeads}
+        onDateRangeChange={handleDateRangeChange}
+        filteredCount={filteredLeads.length}
+        totalCount={accessibleLeads.length}
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -257,6 +300,23 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
         leads={accessibleLeads}
         onSelectLead={onSelectLead}
         height="380px"
+      />
+
+      {/* Live Recent Activity Feed */}
+      <RecentActivityFeed
+        activities={activities.filter((a) =>
+          accessibleLeads.some((l) => l.id === a.leadId)
+        )}
+        leads={accessibleLeads}
+        onSelectLead={onSelectLead}
+        maxItems={10}
+        title="My Live Opportunity Activity Feed"
+      />
+
+      {/* Automated Morning Daily Brief Modal */}
+      <MorningBriefModal
+        isOpen={showMorningBriefModal}
+        onClose={() => setShowMorningBriefModal(false)}
       />
     </div>
   );
