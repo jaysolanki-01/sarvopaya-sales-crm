@@ -20,6 +20,7 @@ import {
 } from '../data/mockData';
 import { useAuth } from './AuthContext';
 import { EmailNotificationService } from '../services/emailNotificationService';
+import { DiscordNotificationService } from '../services/discordNotificationService';
 
 interface CRMDataContextType {
   // Leads
@@ -328,6 +329,14 @@ export const CRMDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       createdAt: new Date().toISOString(),
     };
     setAuditLogs((prev) => [audit, ...prev]);
+
+    // Dispatch Discord Webhook Notification
+    DiscordNotificationService.notifyStageChange(
+      { ...targetLead, stage: newStage },
+      oldStage,
+      newStage,
+      { name: currentUser.name, email: currentUser.email }
+    );
   };
 
   // Admin reassign lead

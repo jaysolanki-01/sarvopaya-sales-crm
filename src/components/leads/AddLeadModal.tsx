@@ -771,6 +771,17 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 Cancel
               </button>
 
+              {activeTab !== 'sales' && company.trim().length > 0 && (
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
+                  title="Save lead immediately with standard defaults"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Quick Create Now</span>
+                </button>
+              )}
+
               {activeTab !== 'sales' ? (
                 <button
                   type="button"

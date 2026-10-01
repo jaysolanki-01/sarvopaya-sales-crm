@@ -8,16 +8,27 @@ interface LogoProps {
 
 /**
  * Sarvopaya Brand Logo Component
- * Pixel-precise vector geometry matching official asset Asset 4@4x-8.png:
- * 1. Monolithic Left 'S' Crescent:
- *    - Fluid top curve arcing up and curving to mid-baseline
- *    - Sharp horizontal mid-waist shelf cut
- *    - Sweeping lower crescent curving downward and terminating at bottom apex
- * 2. Vibrant Crimson Constellation Medallion (#E53935):
- *    - Positioned inside the upper concave inner bowl of the 'S'
- *    - Precision constellation star nodes connected with fine geometric coordinates
- * 3. Executive Bold Typography:
- *    - Heavy, clean geometric grotesque typography matching the exact proportions of SARVOPAYA
+ * Pixel-accurate vector representation matching Asset 8@4x-8.png:
+ *
+ * Visual Components:
+ * 1. Aspect Ratio: 100 x 142 (approx 1 : 1.42)
+ * 2. Top-Left Black Wing:
+ *    - Flat horizontal base from (0, 71) to (50, 71)
+ *    - Left edge goes up from (0, 71) to (0, 36)
+ *    - Soft quarter-circle rounding up to top edge around (36, 0)
+ *    - Reaches top peak around (100, 0)
+ *    - Arcs smoothly down inward following an oval radius into (50, 71)
+ * 3. Bottom-Right Black Wing:
+ *    - Exact 180° rotation of the top wing!
+ *    - Flat horizontal top from (50, 71) to (100, 71)
+ *    - Right edge goes down from (100, 71) to (100, 106)
+ *    - Soft rounding into bottom base around (64, 142)
+ *    - Sweeps left to the bottom sharp apex at (0, 142)
+ *    - Arcs back up into the central dividing point at (50, 71)
+ * 4. Red Circular Medallion with Centaur/Archer Constellation:
+ *    - Sits inside the upper right white bay at cx: 79, cy: 44, r: 14.2
+ *    - Crimson red (#E52D2D)
+ *    - Intricate white star constellation with celestial archer lines
  */
 export const SarvopayaLogo: React.FC<LogoProps> = ({
   className = '',
@@ -25,235 +36,151 @@ export const SarvopayaLogo: React.FC<LogoProps> = ({
   size = 'md',
 }) => {
   const dimensions = {
-    sm: { markW: 32, markH: 32, text: 'text-base', fullH: 32 },
-    md: { markW: 42, markH: 42, text: 'text-xl', fullH: 40 },
-    lg: { markW: 56, markH: 56, text: 'text-2xl', fullH: 48 },
-    xl: { markW: 72, markH: 72, text: 'text-3xl', fullH: 60 },
+    sm: { markW: 22, markH: 31, text: 'text-sm', sub: 'text-[8px]' },
+    md: { markW: 30, markH: 42, text: 'text-base', sub: 'text-[9px]' },
+    lg: { markW: 40, markH: 56, text: 'text-lg', sub: 'text-[10px]' },
+    xl: { markW: 52, markH: 74, text: 'text-xl', sub: 'text-[11px]' },
   }[size];
 
-  // Render the exact standalone 'S' crest with the red constellation badge
-  const renderCrest = () => (
+  // Exact Brand Mark Emblem
+  const BrandMark = ({ w, h }: { w: number; h: number }) => (
     <svg
-      width={dimensions.markW}
-      height={dimensions.markH}
-      viewBox="0 0 100 100"
+      width={w}
+      height={h}
+      viewBox="0 0 100 142"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0 transition-transform duration-200 group-hover:scale-[1.02]"
-      aria-label="Sarvopaya Icon"
+      className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+      aria-label="Sarvopaya Brand Mark"
     >
       {/* 
-        S-CREST GEOMETRY:
-        Upper Hook:
-        Starts at top-right of the left column (x=45, y=0),
-        curves around the outer convex quadrant to x=0, y=49,
-        flat horizontal shelf to x=50, y=49,
-        and inside concave bowl returning to apex with space for medallion.
+        Upper Wing:
+        Starts at (0, 71) -> Up to (0, 36) -> Arc to (36, 0) -> Peak at (100, 0)
+        -> Inner arc down to center (50, 71) -> Close horizontal to (0, 71)
       */}
       <path
-        d="M 50 0 C 22.38 0 0 22.38 0 50 L 50 50 C 50 22.38 50 0 50 0 Z"
-        fill="#0F1115"
-      />
-      {/* 
-        Lower Hook:
-        From center shelf x=50, y=50, extends to right edge x=50, y=100,
-        sweeps across bottom outer radius to x=0, y=100,
-        curves up to x=50, y=50.
-      */}
-      <path
-        d="M 50 50 L 50 100 C 22.38 100 0 77.62 0 50 L 50 50 Z"
-        fill="#0F1115"
-        transform="rotate(180 50 75)"
+        d="M 0 71 
+           L 0 38 
+           C 0 16 16 0 38 0 
+           C 62 0 85 8 100 0 
+           C 72 15 50 40 50 71 
+           L 0 71 Z"
+        fill="#0D0E12"
       />
 
       {/* 
-        More natural smooth S-ribbon curves matching Asset 4:
-        Top quadrant: sweeping black ribbon from upper apex down to center-left
+        Lower Wing (Rotated 180° around (50, 71)):
+        Starts at (50, 71) -> Horizontal to (100, 71) -> Down to (100, 104) 
+        -> Arc to (62, 142) -> Sweep to (0, 142) -> Inner arc back to (50, 71)
       */}
+      <path
+        d="M 50 71 
+           L 100 71 
+           L 100 104 
+           C 100 126 84 142 62 142 
+           C 38 142 15 134 0 142 
+           C 28 127 50 102 50 71 Z"
+        fill="#0D0E12"
+      />
+
+      {/* Red Circular Medallion */}
       <g>
-        {/* Top half ribbon */}
-        <path
-          d="M 48 0 C 21.5 0 0 21.5 0 48 L 50 48 C 50 21.5 48 0 48 0 Z"
-          fill="#0F1115"
-        />
-        {/* Bottom half ribbon sweeping downward */}
-        <path
-          d="M 50 50 L 0 50 C 0 76.5 21.5 100 48 100 C 48 100 50 76.5 50 50 Z"
-          fill="#0F1115"
-        />
-      </g>
+        <circle cx="79.2" cy="44.2" r="14.2" fill="#E52D2D" />
 
-      {/* Constellation Medallion in Upper Right Concave Bay */}
-      <g transform="translate(68, 30)">
-        {/* Red Circle */}
-        <circle cx="0" cy="0" r="16" fill="#E53935" />
+        {/* 
+          Celestial Sagittarius Archer Constellation:
+          Exact line segments and vertex nodes from official graphic
+        */}
+        <g stroke="#FFFFFF" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" opacity="0.95">
+          {/* Head & Torso */}
+          <line x1="73.5" y1="36.5" x2="73.5" y2="38.5" />
+          <line x1="73.5" y1="38.5" x2="77.8" y2="40" />
+          <line x1="77.8" y1="40" x2="79.5" y2="43.8" />
 
-        {/* Constellation Nodes */}
-        {/* Alpha */}
-        <circle cx="-6" cy="3" r="1.3" fill="#FFFFFF" />
-        {/* Beta */}
-        <circle cx="-3" cy="-5" r="1.3" fill="#FFFFFF" />
-        {/* Gamma */}
-        <circle cx="5" cy="-7" r="1.4" fill="#FFFFFF" />
-        {/* Delta */}
-        <circle cx="8" cy="1" r="1.3" fill="#FFFFFF" />
-        {/* Epsilon */}
-        <circle cx="1" cy="7" r="1.3" fill="#FFFFFF" />
-        {/* Central Core */}
-        <circle cx="0" cy="0" r="1.1" fill="#FFFFFF" />
+          {/* Horse body / Flank */}
+          <line x1="77.8" y1="40" x2="70.5" y2="49.5" />
+          <line x1="70.5" y1="49.5" x2="77" y2="51.8" />
+          <line x1="77" y1="51.8" x2="79.5" y2="43.8" />
 
-        {/* Constellation Vector Links */}
-        <path
-          d="M -6 3 L -3 -5 L 5 -7 L 8 1 L 1 7 Z"
-          stroke="#FFFFFF"
-          strokeWidth="0.85"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          opacity="0.9"
-        />
-        <line x1="-3" y1="-5" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="0.75" opacity="0.85" />
-        <line x1="0" y1="0" x2="1" y2="7" stroke="#FFFFFF" strokeWidth="0.75" opacity="0.85" />
-        <line x1="-6" y1="3" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="0.75" opacity="0.85" />
-        <line x1="5" y1="-7" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="0.75" opacity="0.85" />
+          {/* Legs */}
+          <line x1="70.5" y1="49.5" x2="72.8" y2="53.5" />
+          <line x1="77" y1="51.8" x2="78" y2="54.5" />
+
+          {/* Bow & Drawn Arrow */}
+          <line x1="77.8" y1="40" x2="84.6" y2="41.5" />
+          <line x1="84.6" y1="37.5" x2="86.8" y2="42.5" />
+          <line x1="86.8" y1="42.5" x2="84.6" y2="47.8" />
+          <line x1="84.6" y1="41.5" x2="88.2" y2="43" />
+          <line x1="86.8" y1="42.5" x2="85" y2="46.5" />
+        </g>
+
+        {/* Constellation Star Vertices */}
+        <circle cx="73.5" cy="36.5" r="0.75" fill="#FFFFFF" />
+        <circle cx="73.5" cy="38.5" r="0.65" fill="#FFFFFF" />
+        <circle cx="77.8" cy="40" r="0.8" fill="#FFFFFF" />
+        <circle cx="79.5" cy="43.8" r="0.8" fill="#FFFFFF" />
+        <circle cx="70.5" cy="49.5" r="0.8" fill="#FFFFFF" />
+        <circle cx="77" cy="51.8" r="0.8" fill="#FFFFFF" />
+        <circle cx="72.8" cy="53.5" r="0.7" fill="#FFFFFF" />
+        <circle cx="78" cy="54.5" r="0.7" fill="#FFFFFF" />
+        <circle cx="84.6" cy="37.5" r="0.8" fill="#FFFFFF" />
+        <circle cx="86.8" cy="42.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="88.2" cy="43" r="0.75" fill="#FFFFFF" />
+        <circle cx="84.6" cy="47.8" r="0.8" fill="#FFFFFF" />
+        <circle cx="85" cy="46.5" r="0.65" fill="#FFFFFF" />
       </g>
     </svg>
   );
 
-  // Render Horizontal Full Official Lockup (Asset 4 Lockup)
-  if (variant === 'horizontal') {
-    return (
-      <svg
-        viewBox="0 0 680 140"
-        className={`h-auto w-auto max-h-12 ${className}`}
-        xmlns="http://www.w3.org/2000/svg"
-        aria-label="SARVOPAYA Official Logo"
-      >
-        {/* Left 'S' Crest */}
-        <g transform="translate(10, 5)">
-          {/* Upper crescent */}
-          <path
-            d="M 65 0 C 29.1 0 0 29.1 0 65 L 65 65 Z"
-            fill="#0F1115"
-          />
-          {/* Lower crescent */}
-          <path
-            d="M 65 65 L 0 65 C 0 100.9 29.1 130 65 130 Z"
-            fill="#0F1115"
-          />
-
-          {/* Red Constellation Medallion */}
-          <g transform="translate(88, 40)">
-            <circle cx="0" cy="0" r="21" fill="#E53935" />
-
-            {/* Constellation Stars */}
-            <circle cx="-8" cy="4" r="1.7" fill="#FFFFFF" />
-            <circle cx="-4" cy="-7" r="1.7" fill="#FFFFFF" />
-            <circle cx="7" cy="-9" r="1.8" fill="#FFFFFF" />
-            <circle cx="11" cy="2" r="1.7" fill="#FFFFFF" />
-            <circle cx="2" cy="10" r="1.7" fill="#FFFFFF" />
-            <circle cx="0" cy="0" r="1.4" fill="#FFFFFF" />
-
-            {/* Connecting lines */}
-            <path
-              d="M -8 4 L -4 -7 L 7 -9 L 11 2 L 2 10 Z"
-              stroke="#FFFFFF"
-              strokeWidth="1.1"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            <line x1="-4" y1="-7" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="1" />
-            <line x1="0" y1="0" x2="2" y2="10" stroke="#FFFFFF" strokeWidth="1" />
-            <line x1="-8" y1="4" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="1" />
-            <line x1="7" y1="-9" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="1" />
-          </g>
-        </g>
-
-        {/* Wordmark "SARVOPAYA" */}
-        <text
-          x="165"
-          y="102"
-          fill="#0F1115"
-          fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-          fontWeight="900"
-          fontSize="92"
-          letterSpacing="0.03em"
-        >
-          SARVOPAYA
-        </text>
-      </svg>
-    );
-  }
-
+  // Standalone Mark Only
   if (variant === 'mark') {
     return (
       <div className={`inline-flex items-center justify-center ${className}`}>
-        {renderCrest()}
+        <BrandMark w={dimensions.markW} h={dimensions.markH} />
       </div>
     );
   }
 
-  // Default 'full' variant
-  return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
-      {/* Precision S-Crest with Red Constellation Badge */}
-      <svg
-        width={dimensions.markW}
-        height={dimensions.markH}
-        viewBox="0 0 130 130"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 transition-transform duration-200 group-hover:scale-[1.02]"
-        aria-label="Sarvopaya Icon"
-      >
-        {/* Upper S-crescent */}
-        <path
-          d="M 65 0 C 29.1 0 0 29.1 0 65 L 65 65 Z"
-          fill="#0F1115"
-        />
-        {/* Lower S-crescent */}
-        <path
-          d="M 65 65 L 0 65 C 0 100.9 29.1 130 65 130 Z"
-          fill="#0F1115"
-        />
-
-        {/* Red Constellation Medallion */}
-        <g transform="translate(88, 40)">
-          <circle cx="0" cy="0" r="21" fill="#E53935" />
-
-          {/* Stars */}
-          <circle cx="-8" cy="4" r="1.7" fill="#FFFFFF" />
-          <circle cx="-4" cy="-7" r="1.7" fill="#FFFFFF" />
-          <circle cx="7" cy="-9" r="1.8" fill="#FFFFFF" />
-          <circle cx="11" cy="2" r="1.7" fill="#FFFFFF" />
-          <circle cx="2" cy="10" r="1.7" fill="#FFFFFF" />
-          <circle cx="0" cy="0" r="1.4" fill="#FFFFFF" />
-
-          {/* Geometric Vectors */}
-          <path
-            d="M -8 4 L -4 -7 L 7 -9 L 11 2 L 2 10 Z"
-            stroke="#FFFFFF"
-            strokeWidth="1.1"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          <line x1="-4" y1="-7" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="1" />
-          <line x1="0" y1="0" x2="2" y2="10" stroke="#FFFFFF" strokeWidth="1" />
-          <line x1="-8" y1="4" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="1" />
-          <line x1="7" y1="-9" x2="0" y2="0" stroke="#FFFFFF" strokeWidth="1" />
-        </g>
-      </svg>
-
-      <div className="flex flex-col justify-center leading-none">
-        <span
-          className={`font-black text-[#0F1115] tracking-[0.04em] ${dimensions.text}`}
-        >
-          SARVOPAYA
-        </span>
-        <div className="flex items-center gap-1.5 mt-1">
-          <span className="text-[9px] uppercase font-bold tracking-[0.2em] text-[#E53935]">
+  // Horizontal Full Lockup
+  if (variant === 'horizontal') {
+    return (
+      <div className={`inline-flex items-center gap-3 select-none ${className}`}>
+        <BrandMark w={dimensions.markW} h={dimensions.markH} />
+        <div className="flex flex-col justify-center leading-none">
+          <span className="font-extrabold text-[#0D0E12] tracking-[0.06em] text-lg font-['Plus_Jakarta_Sans',sans-serif]">
+            SARVOPAYA
+          </span>
+          <span className="text-[9px] uppercase font-bold tracking-[0.22em] text-[#E52D2D] mt-1">
             Sales Operating System
           </span>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Connected & Authorized" />
+        </div>
+      </div>
+    );
+  }
+
+  // Default 'full' variant (Used in Left Sidebar and Navigation)
+  return (
+    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
+      <BrandMark w={dimensions.markW} h={dimensions.markH} />
+
+      <div className="flex flex-col justify-center leading-tight">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`font-black text-[#0D0E12] tracking-[0.05em] font-['Plus_Jakarta_Sans',sans-serif] ${dimensions.text}`}
+          >
+            SARVOPAYA
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <span
+            className={`uppercase font-bold tracking-[0.2em] text-[#E52D2D] ${dimensions.sub}`}
+          >
+            Sales OS
+          </span>
+          <span className="w-1 h-1 rounded-full bg-slate-300" />
+          <span className="text-[9px] text-slate-500 font-medium tracking-normal">
+            Enterprise
+          </span>
         </div>
       </div>
     </div>

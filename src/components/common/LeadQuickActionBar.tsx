@@ -25,19 +25,31 @@ export const LeadQuickActionBar: React.FC<LeadQuickActionBarProps> = ({
   onScheduleMeeting,
   onAddFollowUp,
   onUpdatePricing,
-  onAddActivity,
 }) => {
   const [showQuickLog, setShowQuickLog] = useState(false);
+  const [activeChannel, setActiveChannel] = useState<'CALL' | 'WHATSAPP' | 'EMAIL' | 'NOTE'>('CALL');
 
   const cleanPhone = lead.phone?.replace(/[^0-9+]/g, '');
   const cleanWhatsApp = (lead.whatsapp || lead.phone)?.replace(/[^0-9+]/g, '');
   const mapsQuery = lead.mapsLocationUrl || `https://maps.google.com/?q=${encodeURIComponent(`${lead.company}, ${lead.city}, ${lead.country}`)}`;
 
   const handlePhoneClick = () => {
+    setActiveChannel('CALL');
     setShowQuickLog(true);
   };
 
   const handleWhatsAppClick = () => {
+    setActiveChannel('WHATSAPP');
+    setShowQuickLog(true);
+  };
+
+  const handleEmailClick = () => {
+    setActiveChannel('EMAIL');
+    setShowQuickLog(true);
+  };
+
+  const handleNoteClick = () => {
+    setActiveChannel('NOTE');
     setShowQuickLog(true);
   };
 
@@ -47,7 +59,7 @@ export const LeadQuickActionBar: React.FC<LeadQuickActionBarProps> = ({
         {/* Quick Log Interaction Trigger */}
         <button
           type="button"
-          onClick={() => setShowQuickLog(true)}
+          onClick={handleNoteClick}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F1115] hover:bg-black transition-colors cursor-pointer shadow-2xs"
           title="Log communication outcome immediately"
         >
@@ -89,6 +101,7 @@ export const LeadQuickActionBar: React.FC<LeadQuickActionBarProps> = ({
         {lead.email && (
           <a
             href={`mailto:${lead.email}?subject=Sarvopaya%20-%20Follow-up%20re:%20${encodeURIComponent(lead.company)}`}
+            onClick={handleEmailClick}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-colors"
             title={`Email ${lead.email}`}
           >
@@ -147,6 +160,7 @@ export const LeadQuickActionBar: React.FC<LeadQuickActionBarProps> = ({
         <QuickLogModal
           lead={lead}
           isOpen={showQuickLog}
+          defaultChannel={activeChannel}
           onClose={() => setShowQuickLog(false)}
           onOpenScheduleMeeting={onScheduleMeeting}
           onOpenScheduleFollowUp={onAddFollowUp}

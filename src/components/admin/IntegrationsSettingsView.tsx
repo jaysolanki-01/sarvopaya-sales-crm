@@ -22,6 +22,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { EmailNotificationService } from '../../services/emailNotificationService';
 import { EmailNotificationItem } from '../../types/emailNotifications';
 import { formatDate } from '../../utils/timezone';
+import {
+  DiscordNotificationService,
+  DiscordWebhookConfig,
+  DiscordDispatchLog,
+} from '../../services/discordNotificationService';
+import { MessageSquare, MessageCircle } from 'lucide-react';
 
 export const IntegrationsSettingsView: React.FC = () => {
   const { accessibleLeads, meetings } = useCRMData();
@@ -32,6 +38,39 @@ export const IntegrationsSettingsView: React.FC = () => {
   const [brevoSyncEnabled, setBrevoSyncEnabled] = useState(() => localStorage.getItem('sarvopaya_brevo_enabled') === 'true');
   const [brevoStatus, setBrevoStatus] = useState<'IDLE' | 'SYNCING' | 'SYNCED' | 'ERROR'>('IDLE');
   const [brevoMessage, setBrevoMessage] = useState<string>('');
+
+  // Discord Webhook state
+  const [discordConfig, setDiscordConfig] = useState<DiscordWebhookConfig>(() =>
+    DiscordNotificationService.getConfig()
+  );
+  const [discordLogs, setDiscordLogs] = useState<DiscordDispatchLog[]>(() =>
+    DiscordNotificationService.getLogs()
+  );
+  const [testingDiscord, setTestingDiscord] = useState(false);
+  const [discordNotice, setDiscordNotice] = useState<{ success: boolean; message: string } | null>(null);
+
+  const refreshDiscordLogs = () => {
+    setDiscordLogs(DiscordNotificationService.getLogs());
+  };
+
+  const handleSaveDiscord = (e: React.FormEvent) => {
+    e.preventDefault();
+    DiscordNotificationService.saveConfig(discordConfig);
+    setDiscordNotice({
+      success: true,
+      message: 'Discord Webhook configuration saved! Pipeline stage changes will now trigger channel alerts.',
+    });
+    setTimeout(() => setDiscordNotice(null), 4000);
+  };
+
+  const handleTestDiscordWebhook = async () => {
+    setTestingDiscord(true);
+    setDiscordNotice(null);
+    const res = await DiscordNotificationService.sendTestNotification(discordConfig.webhookUrl);
+    setDiscordNotice(res);
+    refreshDiscordLogs();
+    setTestingDiscord(false);
+  };
 
   // Firebase Cloud Functions Email Queue state
   const [mailQueue, setMailQueue] = useState<EmailNotificationItem[]>(() =>
@@ -397,6 +436,218 @@ export const IntegrationsSettingsView: React.FC = () => {
             Save & Test Brevo Sync
           </button>
         </form>
+      </div>
+
+      {/* DISCORD WEBHOOK INTEGRATION CARD */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#5865F2]/10 text-[#5865F2] flex items-center justify-center font-bold">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900">Discord Sales Channel Notifications</h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#5865F2]/10 text-[#5865F2]">
+                  Webhooks
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Instantly notify your Discord sales team channel whenever a lead status or pipeline stage changes
+              </p>
+            </div>
+          </div>
+          {discordConfig.enabled && discordConfig.webhookUrl && (
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+              <span>Connected & Active</span>
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleSaveDiscord} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Discord Webhook URL</label>
+            <div className="relative">
+              <input
+                type="url"
+                value={discordConfig.webhookUrl}
+                onChange={(e) => setDiscordConfig({ ...discordConfig, webhookUrl: e.target.value })}
+                placeholder="https://discord.com/api/webhooks/1234567890/abcdefghijklmnopqrstuvwxyz..."
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none font-mono focus:border-[#5865F2] focus:ring-2 focus:ring-[#5865F2]/20"
+              />
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1">
+              How to get this: In Discord, go to Channel Settings ➔ Integrations ➔ Webhooks ➔ New Webhook ➔ Copy Webhook URL.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Target Channel Reference</label>
+              <input
+                type="text"
+                value={discordConfig.channelName || ''}
+                onChange={(e) => setDiscordConfig({ ...discordConfig, channelName: e.target.value })}
+                placeholder="#sales-feed or #pipeline-alerts"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none font-mono"
+              />
+            </div>
+
+            <div className="flex flex-col justify-end">
+              <div className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                <input
+                  type="checkbox"
+                  id="discordEnabled"
+                  checked={discordConfig.enabled}
+                  onChange={(e) => setDiscordConfig({ ...discordConfig, enabled: e.target.checked })}
+                  className="rounded text-[#5865F2] focus:ring-[#5865F2]"
+                />
+                <label htmlFor="discordEnabled" className="text-xs text-slate-800 font-semibold cursor-pointer">
+                  Enable active dispatch to Discord
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Trigger Toggles */}
+          <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-2">
+            <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+              Event Trigger Triggers
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label className="flex items-center gap-2 text-slate-700 text-xs font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={discordConfig.notifyOnStageChange}
+                  onChange={(e) => setDiscordConfig({ ...discordConfig, notifyOnStageChange: e.target.checked })}
+                  className="rounded text-[#5865F2]"
+                />
+                <span>Lead Stage / Status Changes</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-slate-700 text-xs font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={discordConfig.notifyOnDealWon}
+                  onChange={(e) => setDiscordConfig({ ...discordConfig, notifyOnDealWon: e.target.checked })}
+                  className="rounded text-[#5865F2]"
+                />
+                <span>Closed Won (Victory Bell)</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-slate-700 text-xs font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={discordConfig.notifyOnLeadCreation}
+                  onChange={(e) => setDiscordConfig({ ...discordConfig, notifyOnLeadCreation: e.target.checked })}
+                  className="rounded text-[#5865F2]"
+                />
+                <span>New Lead Inbound</span>
+              </label>
+            </div>
+          </div>
+
+          {discordNotice && (
+            <div
+              className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                discordNotice.success
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-800'
+              }`}
+            >
+              {discordNotice.success ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              )}
+              <span>{discordNotice.message}</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3 pt-1">
+            <button
+              type="submit"
+              className="flex-1 py-2.5 px-4 bg-[#5865F2] hover:bg-[#4752c4] text-white font-bold rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Check className="w-4 h-4" />
+              <span>Save Discord Configuration</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={testingDiscord || !discordConfig.webhookUrl}
+              onClick={handleTestDiscordWebhook}
+              className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              {testingDiscord ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#5865F2]" />
+              ) : (
+                <Send className="w-3.5 h-3.5 text-[#5865F2]" />
+              )}
+              <span>Send Test Embed to Discord</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Discord Dispatch History Log */}
+        <div className="pt-4 border-t border-slate-100 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <Terminal className="w-3.5 h-3.5 text-slate-500" />
+              <span>Recent Discord Stage Change Dispatches ({discordLogs.length})</span>
+            </span>
+            <button
+              onClick={refreshDiscordLogs}
+              className="text-[11px] text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer font-semibold"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <div className="max-h-48 overflow-y-auto space-y-2 font-mono text-[11px] bg-slate-900 text-slate-200 p-3 rounded-xl">
+            {discordLogs.length === 0 ? (
+              <p className="text-slate-500 py-3 text-center font-sans text-xs">
+                No Discord dispatches recorded yet. Change any lead status in Pipeline or Leads view to trigger a notification.
+              </p>
+            ) : (
+              discordLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-2 rounded bg-slate-800/80 border border-slate-700/80 flex items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#5865F2] font-bold">[{log.event}]</span>
+                      <span className="text-white font-semibold truncate">{log.leadCompany}</span>
+                      {log.oldStage && log.newStage && (
+                        <span className="text-emerald-400">
+                          {log.oldStage} ➔ {log.newStage}
+                        </span>
+                      )}
+                    </div>
+                    {log.details && <p className="text-[10px] text-slate-400 truncate">{log.details}</p>}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                        log.status === 'SENT'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : log.status === 'FAILED'
+                          ? 'bg-red-500/20 text-red-300'
+                          : 'bg-blue-500/20 text-blue-300'
+                      }`}
+                    >
+                      {log.status}
+                    </span>
+                    <span className="text-[10px] text-slate-500">{formatDate(log.timestamp)}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

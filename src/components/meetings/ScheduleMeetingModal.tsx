@@ -13,6 +13,7 @@ import {
 import { useCRMData } from '../../contexts/CRMDataContext';
 import { Lead, MeetingType } from '../../types';
 import { POPULAR_TIMEZONES, getCurrentTimeInZone } from '../../utils/timezone';
+import { createGoogleCalendarUrl } from '../../utils/googleCalendar';
 
 interface ScheduleMeetingModalProps {
   lead: Lead;
@@ -39,6 +40,7 @@ export const ScheduleMeetingModal: React.FC<ScheduleMeetingModalProps> = ({
   const [notes, setNotes] = useState('');
   const [attendeeEmail, setAttendeeEmail] = useState(lead.email || '');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [openInGoogleCalendar, setOpenInGoogleCalendar] = useState(true);
 
   // Generate standardized Google Meet code
   const generatedMeetCode = `meet.google.com/srv-${Math.random().toString(36).substring(2, 6)}-${Math.random().toString(36).substring(2, 5)}`;
@@ -74,6 +76,19 @@ export const ScheduleMeetingModal: React.FC<ScheduleMeetingModalProps> = ({
       notes,
       attendees,
     });
+
+    if (openInGoogleCalendar) {
+      const gcalUrl = createGoogleCalendarUrl({
+        title,
+        startDate: date,
+        startTime: time,
+        durationMinutes,
+        location: meetingType === 'Google Meet' ? fullMeetUrl : location || 'Google Meet',
+        description: `Client: ${lead.company} (${lead.name})\nClient Email: ${attendeeEmail}\nNotes: ${notes}\nGoogle Meet Room: ${fullMeetUrl}`,
+        attendees,
+      });
+      window.open(gcalUrl, '_blank', 'noopener,noreferrer');
+    }
 
     onClose();
     if (onMeetingScheduled) onMeetingScheduled();
@@ -246,6 +261,24 @@ export const ScheduleMeetingModal: React.FC<ScheduleMeetingModalProps> = ({
               placeholder="Topics to pitch, commercial terms to clarify, slides to share..."
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
             />
+          </div>
+
+          <div className="p-3 bg-violet-50/70 border border-violet-200/80 rounded-xl flex items-center justify-between">
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-violet-950">
+              <input
+                type="checkbox"
+                checked={openInGoogleCalendar}
+                onChange={(e) => setOpenInGoogleCalendar(e.target.checked)}
+                className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500 border-slate-300"
+              />
+              <div className="flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-violet-600" />
+                <span>Open event in Google Calendar immediately upon booking</span>
+              </div>
+            </label>
+            <span className="text-[10px] text-violet-600 font-bold bg-violet-100/80 px-2 py-0.5 rounded-full">
+              Instant Sync
+            </span>
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">

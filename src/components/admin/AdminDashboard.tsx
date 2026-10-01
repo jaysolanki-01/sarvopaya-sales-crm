@@ -32,6 +32,7 @@ import { useCRMData } from '../../contexts/CRMDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../utils/timezone';
 import { PipelineStage } from '../../types';
+import { AllClientsMap } from '../dashboard/AllClientsMap';
 
 interface AdminDashboardProps {
   onSelectLead: (leadId: string) => void;
@@ -264,6 +265,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* CREATIVE GOOGLE MAPS ALL-CLIENTS GEOGRAPHIC COMMAND CENTER */}
+      {/* ========================================================================= */}
+      <AllClientsMap
+        leads={filteredLeads}
+        onSelectLead={onSelectLead}
+        height="440px"
+      />
 
       {/* ========================================================================= */}
       {/* RECHARTS VISUALIZATION: SALES PIPELINE & CONVERSION RATE BY EMPLOYEE */}

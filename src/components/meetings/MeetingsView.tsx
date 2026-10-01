@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Meeting } from '../../types';
 import { formatDate, getCurrentTimeInZone } from '../../utils/timezone';
 import { DualTimeDisplay } from '../common/DualTimeDisplay';
+import { createGoogleCalendarUrl, downloadIcsFile } from '../../utils/googleCalendar';
 
 interface MeetingsViewProps {
   onScheduleMeeting: () => void;
@@ -187,14 +188,43 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                     </a>
 
                     <a
-                      href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(m.title)}&dates=${m.date.replace(/-/g, '')}T${m.time.replace(/:/g, '')}00Z/${m.date.replace(/-/g, '')}T${m.time.replace(/:/g, '')}00Z&details=${encodeURIComponent(`Client: ${m.leadCompany}\nGoogle Meet Room: ${m.googleMeetUrl}`)}&location=${encodeURIComponent(m.googleMeetUrl || 'Google Meet')}`}
+                      href={createGoogleCalendarUrl({
+                        title: m.title,
+                        startDate: m.date,
+                        startTime: m.time,
+                        durationMinutes: m.durationMinutes || 45,
+                        location: m.googleMeetUrl || m.location || 'Google Meet',
+                        description: `Client: ${m.leadCompany}\nHost: ${m.userName || 'Sales Rep'}\nGoogle Meet Room: ${m.googleMeetUrl || 'N/A'}`,
+                        attendees: m.attendees || (m.leadEmail ? [m.leadEmail] : []),
+                      })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-800 rounded-lg text-xs font-semibold transition-colors border border-violet-200"
+                      title="Sync directly to your personal Google Calendar account"
                     >
                       <Calendar className="w-3.5 h-3.5 text-violet-600" />
                       <span>Add to Google Calendar</span>
+                      <ExternalLink className="w-3 h-3 text-violet-500" />
                     </a>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadIcsFile({
+                          title: m.title,
+                          startDate: m.date,
+                          startTime: m.time,
+                          durationMinutes: m.durationMinutes || 45,
+                          location: m.googleMeetUrl || m.location || 'Google Meet',
+                          description: `Client: ${m.leadCompany}\nHost: ${m.userName || 'Sales Rep'}\nGoogle Meet Room: ${m.googleMeetUrl || 'N/A'}`,
+                          attendees: m.attendees || (m.leadEmail ? [m.leadEmail] : []),
+                        }, `meeting-${m.leadCompany.toLowerCase().replace(/[^a-z0-9]/g, '-')}`)
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-medium transition-colors"
+                      title="Download .ics file for Outlook, Apple Calendar, or Google Calendar import"
+                    >
+                      <span>.ICS</span>
+                    </button>
                   </div>
                 )}
 

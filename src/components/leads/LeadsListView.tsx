@@ -45,6 +45,7 @@ export const LeadsListView: React.FC<LeadsListViewProps> = ({
   const [stageFilter, setStageFilter] = useState<string>('ALL');
   const [employeeFilter, setEmployeeFilter] = useState<string>('ALL');
   const [quickLogLead, setQuickLogLead] = useState<Lead | null>(null);
+  const [quickLogChannel, setQuickLogChannel] = useState<'CALL' | 'WHATSAPP' | 'EMAIL' | 'NOTE'>('CALL');
 
   // Filter Active Count
   const activeFiltersCount =
@@ -448,6 +449,7 @@ export const LeadsListView: React.FC<LeadsListViewProps> = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
+                          setQuickLogChannel('NOTE');
                           setQuickLogLead(lead);
                         }}
                         className="px-2.5 py-1 text-[11px] font-bold text-slate-800 bg-slate-100 hover:bg-[#0F1115] hover:text-white rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
@@ -460,6 +462,7 @@ export const LeadsListView: React.FC<LeadsListViewProps> = ({
                         href={`tel:${lead.phone}`}
                         onClick={(e) => {
                           e.stopPropagation();
+                          setQuickLogChannel('CALL');
                           setQuickLogLead(lead);
                         }}
                         className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
@@ -473,6 +476,7 @@ export const LeadsListView: React.FC<LeadsListViewProps> = ({
                         rel="noopener noreferrer"
                         onClick={(e) => {
                           e.stopPropagation();
+                          setQuickLogChannel('WHATSAPP');
                           setQuickLogLead(lead);
                         }}
                         className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
@@ -556,6 +560,7 @@ export const LeadsListView: React.FC<LeadsListViewProps> = ({
         <QuickLogModal
           lead={quickLogLead}
           isOpen={!!quickLogLead}
+          defaultChannel={quickLogChannel}
           onClose={() => setQuickLogLead(null)}
         />
       )}

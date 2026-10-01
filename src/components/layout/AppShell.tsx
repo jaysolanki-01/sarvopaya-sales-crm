@@ -59,7 +59,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     { id: 'meetings', label: 'Meetings & Demos', icon: Calendar },
     { id: 'followups', label: 'Follow-ups', icon: Clock },
     { id: 'team', label: 'Team & Credentials', icon: Users },
-    { id: 'integrations', label: 'Database & Brevo', icon: Settings },
+    { id: 'integrations', label: 'Discord & Integrations', icon: Settings },
     { id: 'audit', label: 'Security & Audit', icon: ShieldCheck },
   ];
 

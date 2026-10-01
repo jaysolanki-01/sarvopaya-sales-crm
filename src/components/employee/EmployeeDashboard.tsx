@@ -12,6 +12,7 @@ import {
 import { useCRMData } from '../../contexts/CRMDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../utils/timezone';
+import { AllClientsMap } from '../dashboard/AllClientsMap';
 
 interface EmployeeDashboardProps {
   onSelectLead: (leadId: string) => void;
@@ -250,6 +251,13 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Employee Client Locations Map */}
+      <AllClientsMap
+        leads={accessibleLeads}
+        onSelectLead={onSelectLead}
+        height="380px"
+      />
     </div>
   );
 };
