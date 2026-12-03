@@ -183,70 +183,43 @@ export const TeamManagementView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header & Access Control Notice */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#E53935]" />
-            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-              Corporate Access & Credential Administration
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Mandatory corporate email verification. No random users can log in without your explicit Administrator authorization.
-          </p>
+          <h2 className="page-title">Team Management</h2>
+          <p className="page-description">Corporate access control with mandatory email verification.</p>
         </div>
-
         {isAdmin && (
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={() => setShowAddUserModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4 text-[#E53935]" />
-              <span>Provision & Authorize User</span>
-            </button>
-          </div>
+          <button onClick={() => setShowAddUserModal(true)} className="btn btn-dark btn-md self-start sm:self-auto">
+            <UserPlus className="w-4 h-4 text-[#E53935]" />
+            Add User
+          </button>
         )}
       </div>
 
-      {/* Access Control Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setActiveTab('roster')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-              activeTab === 'roster'
-                ? 'bg-[#0F1115] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-            }`}
-          >
-            Authorized Team Accounts ({activeUsers.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('pending')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'pending'
-                ? 'bg-[#E53935] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-            }`}
-          >
-            <span>Pending Admin Approval</span>
-            {pendingUsers.length > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                activeTab === 'pending' ? 'bg-white text-[#E53935]' : 'bg-red-500 text-white'
-              }`}>
-                {pendingUsers.length}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500">
-          <Shield className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Strict Gatekeeping Active</span>
-        </div>
+      {/* Tabs */}
+      <div className="flex border-b border-slate-200 bg-white rounded-t-xl">
+        <button
+          onClick={() => setActiveTab('roster')}
+          className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+            activeTab === 'roster' ? 'border-[#E53935] text-[#E53935]' : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          Team ({activeUsers.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('pending')}
+          className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            activeTab === 'pending' ? 'border-[#E53935] text-[#E53935]' : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          Pending Approval
+          {pendingUsers.length > 0 && (
+            <span className="w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+              {pendingUsers.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {successNotice && (
@@ -488,246 +461,118 @@ export const TeamManagementView: React.FC = () => {
         </div>
       )}
 
-      {/* Edit Credentials Modal */}
+      {/* Edit User Modal */}
       {editingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-red-50 text-[#E53935] flex items-center justify-center">
-                  <Edit3 className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Manage Account & Email Credentials</h3>
-                  <p className="text-xs text-slate-500">Update credentials and authorization for {editingUser.name}</p>
-                </div>
+        <div className="modal-backdrop">
+          <div className="modal max-w-md">
+            <div className="modal-header">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Edit Account</h3>
+                <p className="text-xs text-slate-500">Update credentials for {editingUser.name}</p>
               </div>
-              <button
-                onClick={() => setEditingUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
+              <button onClick={() => setEditingUser(null)} className="btn btn-ghost btn-sm p-1">
+                <X className="w-4 h-4" />
               </button>
             </div>
-
-            <form onSubmit={handleUpdateUser} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none"
-                  />
+            <form onSubmit={handleUpdateUser}>
+              <div className="modal-body space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label-sm">Full Name</label>
+                    <input type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className="input" />
+                  </div>
+                  <div>
+                    <label className="label-sm">Job Title</label>
+                    <input type="text" required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="input" />
+                  </div>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Job Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none"
-                  />
+                  <label className="label-sm">Login Email <span className="text-red-500">*</span></label>
+                  <input type="email" required value={editEmail} onChange={(e) => setEditEmail(e.target.value)} className="input font-mono" />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Required Login Email <span className="text-[#E53935]">*</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none font-mono"
-                />
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div className="text-[11px] font-bold text-slate-700">Security Password</div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase">Password</label>
-                  <input
-                    type="text"
-                    required
-                    value={editPassword}
-                    onChange={(e) => setEditPassword(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono bg-white"
-                  />
+                  <label className="label-sm">Password</label>
+                  <input type="text" required value={editPassword} onChange={(e) => setEditPassword(e.target.value)} className="input font-mono" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label-sm">Role</label>
+                    <select value={editRole} disabled={editingUser.id === 'user-admin'} onChange={(e) => setEditRole(e.target.value as UserRole)} className="select">
+                      <option value="SALES_EXECUTIVE">Sales Executive</option>
+                      <option value="ADMIN">Administrator</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label-sm">Status</label>
+                    <select value={editStatus} disabled={editingUser.id === 'user-admin'} onChange={(e) => setEditStatus(e.target.value as UserStatus)} className="select">
+                      <option value="ACTIVE">Active</option>
+                      <option value="PENDING_APPROVAL">Pending</option>
+                      <option value="INACTIVE">Suspended</option>
+                    </select>
+                  </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Role Permission</label>
-                  <select
-                    value={editRole}
-                    disabled={editingUser.id === 'user-admin'}
-                    onChange={(e) => setEditRole(e.target.value as UserRole)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
-                  >
-                    <option value="SALES_EXECUTIVE">Sales Executive (Isolated)</option>
-                    <option value="ADMIN">Administrator (Full Access)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Account Authorization</label>
-                  <select
-                    value={editStatus}
-                    disabled={editingUser.id === 'user-admin'}
-                    onChange={(e) => setEditStatus(e.target.value as UserStatus)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"
-                  >
-                    <option value="ACTIVE">Authorized / Active</option>
-                    <option value="PENDING_APPROVAL">Pending Approval (Locked)</option>
-                    <option value="INACTIVE">Suspended</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-[#0F1115] hover:bg-black text-white font-bold rounded-lg"
-                >
-                  Save Credentials
-                </button>
+              <div className="modal-footer">
+                <button type="button" onClick={() => setEditingUser(null)} className="btn btn-secondary btn-md">Cancel</button>
+                <button type="submit" className="btn btn-dark btn-md">Save Changes</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Provision New User Modal */}
+      {/* Add User Modal */}
       {showAddUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-red-50 text-[#E53935] flex items-center justify-center">
-                  <UserPlus className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Provision & Authorize User</h3>
-                  <p className="text-xs text-slate-500">Assign corporate email credentials and grant approval</p>
-                </div>
+        <div className="modal-backdrop">
+          <div className="modal max-w-md">
+            <div className="modal-header">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Add Team Member</h3>
+                <p className="text-xs text-slate-500">Provision a new user account</p>
               </div>
-              <button
-                onClick={() => setShowAddUserModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
+              <button onClick={() => setShowAddUserModal(false)} className="btn btn-ghost btn-sm p-1">
+                <X className="w-4 h-4" />
               </button>
             </div>
-
-            <form onSubmit={handleCreateUser} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Full Employee Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Karan Kapoor"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Required Official Email * <span className="text-[#E53935]">(Login Identifier)</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="karan@sarvopaya.com"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleCreateUser}>
+              <div className="modal-body space-y-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Phone Number</label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98000 00000"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                  />
+                  <label className="label-sm">Full Name *</label>
+                  <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Karan Kapoor" className="input" />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Initial Password *</label>
-                  <input
-                    type="text"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="SalesPass@2026"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
-                  />
+                  <label className="label-sm">Corporate Email * <span className="text-slate-400">(login identifier)</span></label>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="karan@sarvopaya.com" className="input font-mono" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label-sm">Phone</label>
+                    <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98000 00000" className="input" />
+                  </div>
+                  <div>
+                    <label className="label-sm">Initial Password *</label>
+                    <input type="text" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="SalesPass@2026" className="input font-mono" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label-sm">Role</label>
+                    <select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className="select">
+                      <option value="SALES_EXECUTIVE">Sales Executive</option>
+                      <option value="ADMIN">Administrator</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label-sm">Job Title</label>
+                    <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sales Associate" className="input" />
+                  </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Role Permission</label>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
-                  >
-                    <option value="SALES_EXECUTIVE">Sales Executive (Isolated)</option>
-                    <option value="ADMIN">Administrator (Company-Wide)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Job Title</label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Sales Associate"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-[11px] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span>
-                  Admin-provisioned accounts are automatically marked authorized with strict email login access.
-                </span>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddUserModal(false)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-[#0F1115] hover:bg-black text-white font-bold rounded-lg"
-                >
-                  Authorize & Issue Credentials
+              <div className="modal-footer">
+                <button type="button" onClick={() => setShowAddUserModal(false)} className="btn btn-secondary btn-md">Cancel</button>
+                <button type="submit" className="btn btn-dark btn-md">
+                  <UserPlus className="w-4 h-4" />
+                  Authorize User
                 </button>
               </div>
             </form>

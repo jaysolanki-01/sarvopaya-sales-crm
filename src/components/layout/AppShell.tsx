@@ -1,28 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard,
-  Building,
+  Building2,
   Kanban,
-  Calendar,
+  CalendarDays,
   Clock,
   Users,
   ShieldCheck,
-  Settings,
+  Settings2,
   Bell,
   Search,
   Plus,
   LogOut,
   ChevronDown,
-  UserCheck,
   Menu,
   X,
-  Sparkles,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  Info,
+  Calendar,
+  ChevronRight,
 } from 'lucide-react';
 import { SarvopayaLogo } from '../common/SarvopayaLogo';
 import { UserAvatar } from '../common/UserAvatar';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCRMData } from '../../contexts/CRMDataContext';
-import { DualTimeDisplay } from '../common/DualTimeDisplay';
 import { GlobalSearchModal } from '../common/GlobalSearchModal';
 
 interface AppShellProps {
@@ -31,6 +34,25 @@ interface AppShellProps {
   onOpenAddLead: () => void;
   onSelectLead?: (leadId: string) => void;
   children: React.ReactNode;
+}
+
+const VIEW_META: Record<string, { title: string; description: string }> = {
+  dashboard: { title: 'Dashboard', description: 'Your sales command center' },
+  leads: { title: 'Leads', description: 'All client opportunities' },
+  pipeline: { title: 'Sales Pipeline', description: 'Kanban stage overview' },
+  meetings: { title: 'Meetings & Demos', description: 'Scheduled client interactions' },
+  followups: { title: 'Follow-ups', description: 'Pending follow-up actions' },
+  team: { title: 'Team & Credentials', description: 'Manage users and access' },
+  integrations: { title: 'Discord & Integrations', description: 'Webhook and system connections' },
+  audit: { title: 'Security & Audit', description: 'Activity logs and audit trail' },
+};
+
+function NotifIcon({ type }: { type: string }) {
+  if (type === 'DEAL_WON') return <CheckCircle2 className="w-4 h-4 text-emerald-500" />;
+  if (type === 'MEETING') return <Calendar className="w-4 h-4 text-blue-500" />;
+  if (type === 'FOLLOW_UP') return <Clock className="w-4 h-4 text-amber-500" />;
+  if (type === 'APPROVAL') return <AlertCircle className="w-4 h-4 text-orange-500" />;
+  return <Info className="w-4 h-4 text-slate-400" />;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({
@@ -48,160 +70,188 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showGlobalSearch, setShowGlobalSearch] = useState(false);
 
-  // Fallback user if null
+  const notifRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
   const activeUser = currentUser || users[0];
 
-  // Admin Navigation Items
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setShowNotifications(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  // ⌘K shortcut
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setShowGlobalSearch(true);
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, []);
+
+  // Admin nav
   const adminNav = [
-    { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard },
-    { id: 'leads', label: 'All Leads', icon: Building },
-    { id: 'pipeline', label: 'Sales Pipeline', icon: Kanban },
-    { id: 'meetings', label: 'Meetings & Demos', icon: Calendar },
-    { id: 'followups', label: 'Follow-ups', icon: Clock },
-    { id: 'team', label: 'Team & Credentials', icon: Users },
-    { id: 'integrations', label: 'Discord & Integrations', icon: Settings },
-    { id: 'audit', label: 'Security & Audit', icon: ShieldCheck },
+    { group: 'Overview', items: [
+      { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard },
+    ]},
+    { group: 'Sales', items: [
+      { id: 'leads', label: 'All Leads', icon: Building2 },
+      { id: 'pipeline', label: 'Sales Pipeline', icon: Kanban },
+      { id: 'meetings', label: 'Meetings & Demos', icon: CalendarDays },
+      { id: 'followups', label: 'Follow-ups', icon: Clock },
+    ]},
+    { group: 'Administration', items: [
+      { id: 'team', label: 'Team & Credentials', icon: Users },
+      { id: 'integrations', label: 'Integrations', icon: Settings2 },
+      { id: 'audit', label: 'Security & Audit', icon: ShieldCheck },
+    ]},
   ];
 
-  // Sales Executive Navigation Items
+  // Rep nav
   const repNav = [
-    { id: 'dashboard', label: 'My Cockpit', icon: LayoutDashboard },
-    { id: 'leads', label: 'My Leads', icon: Building },
-    { id: 'pipeline', label: 'My Pipeline', icon: Kanban },
-    { id: 'meetings', label: 'My Meetings', icon: Calendar },
-    { id: 'followups', label: 'My Follow-ups', icon: Clock },
+    { group: 'Overview', items: [
+      { id: 'dashboard', label: 'My Cockpit', icon: LayoutDashboard },
+    ]},
+    { group: 'My Work', items: [
+      { id: 'leads', label: 'My Leads', icon: Building2 },
+      { id: 'pipeline', label: 'My Pipeline', icon: Kanban },
+      { id: 'meetings', label: 'My Meetings', icon: CalendarDays },
+      { id: 'followups', label: 'My Follow-ups', icon: Clock },
+    ]},
   ];
 
-  const navItems = isAdmin ? adminNav : repNav;
+  const navGroups = isAdmin ? adminNav : repNav;
+  const flatNav = navGroups.flatMap(g => g.items);
+
+  const viewMeta = VIEW_META[currentView] || { title: currentView, description: '' };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col md:flex-row antialiased font-sans">
-      {/* Desktop Left Fixed Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col bg-white border-r border-slate-200/90 shrink-0 sticky top-0 h-screen select-none z-30 shadow-[1px_0_12px_rgba(0,0,0,0.02)]">
-        {/* Brand Header */}
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+    <div className="min-h-screen flex" style={{ background: 'var(--bg-page)' }}>
+
+      {/* ═══ DESKTOP SIDEBAR ═══ */}
+      <aside
+        className="hidden md:flex w-56 flex-col shrink-0 sticky top-0 h-screen"
+        style={{ background: 'var(--sidebar-bg)' }}
+      >
+        {/* Logo */}
+        <div className="h-14 flex items-center px-4 shrink-0" style={{ borderBottom: '1px solid var(--sidebar-border)' }}>
           <SarvopayaLogo size="sm" />
         </div>
 
-        {/* Global Action Button */}
-        <div className="p-4">
+        {/* Create Lead CTA */}
+        <div className="p-3 shrink-0">
           <button
             onClick={onOpenAddLead}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-xs hover:shadow-md cursor-pointer group active:scale-[0.99]"
+            className="btn btn-primary btn-md w-full text-xs font-semibold"
           >
-            <Plus className="w-4 h-4 text-[#E53935] group-hover:scale-110 transition-transform" />
-            <span>Create New Lead</span>
+            <Plus className="w-3.5 h-3.5" />
+            New Lead
           </button>
         </div>
 
-        {/* Navigation Items */}
-        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
-          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            {isAdmin ? 'System Console' : 'Rep Workspace'}
-          </div>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentView === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onNavigate(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-[#0F1115] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                }`}
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto px-2 pb-2 space-y-4">
+          {navGroups.map((group) => (
+            <div key={group.group}>
+              <div
+                className="px-3 py-1 text-[10px] font-semibold uppercase tracking-widest"
+                style={{ color: 'var(--sidebar-label)' }}
               >
-                <Icon
-                  className={`w-4 h-4 transition-colors ${
-                    isActive ? 'text-[#E53935]' : 'text-slate-400'
-                  }`}
-                />
-                <span className="tracking-tight">{item.label}</span>
-              </button>
-            );
-          })}
+                {group.group}
+              </div>
+              <div className="space-y-0.5 mt-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = currentView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onNavigate(item.id)}
+                      className={`nav-item w-full text-left text-[13px] ${isActive ? 'active' : ''}`}
+                      style={isActive ? { paddingLeft: '10px' } : {}}
+                    >
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#E53935]' : ''}`} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        {/* Active Authenticated User & Persona Switcher */}
-        <div className="p-3 border-t border-slate-100 bg-slate-50/70">
-          <div className="text-[10px] uppercase font-bold text-slate-400 px-2 pb-1.5 flex items-center justify-between">
-            <span>Logged-in Session</span>
-            <span
-              className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
-                isAdmin ? 'text-red-700 bg-red-50' : 'text-slate-700 bg-slate-200/70'
-              }`}
-            >
-              {isAdmin ? 'Admin' : 'Rep'}
-            </span>
-          </div>
-
-          <div className="relative">
+        {/* User profile */}
+        <div className="p-3 shrink-0" style={{ borderTop: '1px solid var(--sidebar-border)' }}>
+          <div ref={userMenuRef} className="relative">
             <button
               onClick={() => setShowUserMenu(!showUserMenu)}
-              className="w-full flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-colors cursor-pointer"
+              className="w-full flex items-center gap-2.5 p-2 rounded-lg transition-colors text-left"
+              style={{ background: showUserMenu ? 'var(--sidebar-active)' : 'transparent' }}
+              onMouseEnter={e => { if (!showUserMenu) (e.currentTarget as HTMLElement).style.background = 'var(--sidebar-hover)'; }}
+              onMouseLeave={e => { if (!showUserMenu) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
-              <div className="flex items-center gap-2.5 overflow-hidden text-left">
-                <UserAvatar user={activeUser} size="sm" />
-                <div className="truncate">
-                  <div className="text-xs font-bold text-slate-900 truncate leading-snug">
-                    {activeUser.name}
-                  </div>
-                  <div className="text-[10px] text-slate-500 truncate leading-snug">
-                    {activeUser.title}
-                  </div>
+              <UserAvatar user={activeUser} size="sm" />
+              <div className="flex-1 min-w-0">
+                <div className="text-[13px] font-semibold truncate" style={{ color: 'var(--sidebar-text-active)' }}>
+                  {activeUser.name}
+                </div>
+                <div className="text-[11px] truncate" style={{ color: 'var(--sidebar-label)' }}>
+                  {activeUser.role === 'ADMIN' ? 'Administrator' : 'Sales Executive'}
                 </div>
               </div>
-              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sidebar-label)' }} />
             </button>
 
-            {/* Persona Switcher Popup */}
+            {/* User dropdown */}
             {showUserMenu && (
-              <div className="absolute bottom-full left-0 right-0 mb-2 p-2 bg-white rounded-2xl border border-slate-200 shadow-xl space-y-1 z-50">
-                <div className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                  <span>Switch Session</span>
-                  <span className="text-[9px] text-[#E53935] font-bold">RBAC Isolation</span>
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50">
+                <div className="px-3 py-2 bg-slate-50 border-b border-slate-100">
+                  <div className="text-xs font-semibold text-slate-900 truncate">{activeUser.name}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{activeUser.email}</div>
                 </div>
-                {users
-                  .filter((u) => u.status === 'ACTIVE')
-                  .map((u) => (
+
+                <div className="p-1.5">
+                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                    Switch User
+                  </div>
+                  {users.filter(u => u.status === 'ACTIVE').map(u => (
                     <button
                       key={u.id}
-                      onClick={() => {
-                        switchUser(u.id);
-                        setShowUserMenu(false);
-                      }}
-                      className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition-colors cursor-pointer ${
+                      onClick={() => { switchUser(u.id); setShowUserMenu(false); }}
+                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                         u.id === activeUser.id
-                          ? 'bg-slate-100 font-bold text-slate-900'
-                          : 'hover:bg-slate-50 text-slate-700'
+                          ? 'bg-slate-100 text-slate-900 font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <UserAvatar user={u} size="xs" />
-                        <div className="truncate">
-                          <span className="block truncate text-xs">{u.name}</span>
-                          <span className="text-[10px] text-slate-400 block truncate">
-                            {u.role === 'ADMIN' ? '👑 Admin' : 'Sales Exec'} · {u.email}
-                          </span>
-                        </div>
-                      </div>
+                      <UserAvatar user={u} size="xs" />
+                      <span className="flex-1 truncate">{u.name}</span>
                       {u.id === activeUser.id && (
-                        <span className="text-[10px] text-emerald-600 font-bold">Active</span>
+                        <span className="text-[10px] text-emerald-600 font-semibold">Active</span>
                       )}
                     </button>
                   ))}
+                </div>
 
-                <div className="pt-1.5 border-t border-slate-100">
+                <div className="p-1.5 border-t border-slate-100">
                   <button
-                    onClick={() => {
-                      logout();
-                      setShowUserMenu(false);
-                    }}
-                    className="w-full flex items-center justify-center gap-1.5 p-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                    onClick={() => { logout(); setShowUserMenu(false); }}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Log Out</span>
+                    Sign Out
                   </button>
                 </div>
               </div>
@@ -210,92 +260,109 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* ═══ MAIN CONTENT ═══ */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Global Top Header Bar */}
-        <header className="h-16 bg-white border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shadow-[0_1px_4px_rgba(0,0,0,0.01)]">
-          {/* Mobile Brand & Menu trigger */}
-          <div className="flex items-center gap-3 md:hidden">
+
+        {/* ═══ HEADER ═══ */}
+        <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+
+          {/* Left: Mobile menu + page title */}
+          <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900"
+              className="md:hidden btn btn-ghost btn-sm p-1.5"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <SarvopayaLogo size="sm" variant="horizontal" className="h-7 w-auto" />
+
+            {/* Page breadcrumb */}
+            <div className="hidden md:flex items-center gap-1.5 text-sm">
+              <span className="text-slate-400 text-xs">Sarvopaya</span>
+              <ChevronRight className="w-3 h-3 text-slate-300" />
+              <span className="font-semibold text-slate-900 text-sm">{viewMeta.title}</span>
+            </div>
+
+            <div className="md:hidden">
+              <SarvopayaLogo size="sm" variant="horizontal" />
+            </div>
           </div>
 
-          {/* Left info: Dual Timezone Bar & Global Quick Search */}
-          <div className="hidden sm:flex items-center gap-3">
+          {/* Center: Global search */}
+          <div className="hidden sm:block flex-1 max-w-xs mx-6">
             <button
               onClick={() => setShowGlobalSearch(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-xs transition-colors cursor-pointer"
-              title="Search across all leads (⌘K)"
+              className="w-full flex items-center gap-2 px-3 h-8 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-xs hover:border-slate-300 hover:bg-white transition-colors cursor-text"
             >
-              <Search className="w-3.5 h-3.5 text-slate-400" />
-              <span>Search leads, clients, phones...</span>
-              <kbd className="px-1.5 py-0.2 text-[9px] font-mono font-bold text-slate-400 bg-white border border-slate-200 rounded">
-                ⌘K
-              </kbd>
+              <Search className="w-3.5 h-3.5" />
+              <span className="flex-1 text-left">Search leads, clients...</span>
+              <kbd className="text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded px-1">⌘K</kbd>
             </button>
-            <DualTimeDisplay />
           </div>
 
-          {/* Right actions: Quick Add on mobile, Notifications & Profile */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right actions */}
+          <div className="flex items-center gap-1.5">
+            {/* Mobile search */}
             <button
               onClick={() => setShowGlobalSearch(true)}
-              className="sm:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900"
-              title="Search"
+              className="sm:hidden btn btn-ghost btn-sm p-1.5"
             >
               <Search className="w-4 h-4" />
             </button>
 
+            {/* Quick add */}
             <button
               onClick={onOpenAddLead}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-2xs"
+              className="btn btn-dark btn-sm text-xs hidden xs:flex"
             >
               <Plus className="w-3.5 h-3.5 text-[#E53935]" />
-              <span className="hidden xs:inline">Add Lead</span>
+              <span className="hidden sm:inline">Add Lead</span>
             </button>
 
-            {/* Notifications Button */}
-            <div className="relative">
+            {/* Notifications */}
+            <div className="relative" ref={notifRef}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
-                title="Notifications"
+                className="btn btn-ghost btn-sm p-1.5 relative"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#E53935]" />
+                  <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#E53935] border-2 border-white" />
                 )}
               </button>
 
-              {/* Notification Drawer */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 space-y-3 z-50 animate-in fade-in">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs font-bold text-slate-900">System Notifications</span>
-                    <span className="text-[10px] text-slate-400">{unreadCount} unread</span>
+                <div className="absolute right-0 mt-1 w-80 bg-white rounded-xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                    <span className="text-sm font-semibold text-slate-900">Notifications</span>
+                    {unreadCount > 0 && (
+                      <span className="badge badge-red">{unreadCount} new</span>
+                    )}
                   </div>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-50">
                     {notifications.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-3 text-center">No new notifications</p>
+                      <div className="empty-state py-10">
+                        <div className="empty-state-icon"><Bell className="w-5 h-5 text-slate-400" /></div>
+                        <p className="empty-state-title">No notifications</p>
+                        <p className="empty-state-desc">You're all caught up!</p>
+                      </div>
                     ) : (
-                      notifications.slice(0, 5).map((n) => (
-                        <div
+                      notifications.slice(0, 8).map((n) => (
+                        <button
                           key={n.id}
-                          onClick={() => markNotificationRead(n.id)}
-                          className={`p-2.5 rounded-xl text-xs transition-colors cursor-pointer border ${
-                            n.read
-                              ? 'bg-slate-50 text-slate-500 border-transparent'
-                              : 'bg-red-50/50 text-slate-800 border-red-100'
-                          }`}
+                          onClick={() => { markNotificationRead(n.id); }}
+                          className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 transition-colors ${!n.read ? 'bg-blue-50/40' : ''}`}
                         >
-                          <div className="font-semibold">{n.title}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">{n.message}</div>
-                        </div>
+                          <div className="mt-0.5 shrink-0">
+                            <NotifIcon type={n.type} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-semibold text-slate-900 truncate">{n.title}</div>
+                            <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</div>
+                          </div>
+                          {!n.read && (
+                            <div className="mt-1 w-2 h-2 rounded-full bg-[#E53935] shrink-0" />
+                          )}
+                        </button>
                       ))
                     )}
                   </div>
@@ -303,58 +370,78 @@ export const AppShell: React.FC<AppShellProps> = ({
               )}
             </div>
 
-            {/* Quick user avatar & logout */}
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+            {/* User avatar (desktop) */}
+            <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-slate-200 ml-1">
               <UserAvatar user={activeUser} size="sm" />
-              <div className="hidden lg:block text-left">
-                <span className="text-xs font-bold text-slate-900 block leading-tight">{activeUser.name}</span>
-                <span className="text-[10px] text-slate-400 block leading-tight">
-                  {activeUser.role === 'ADMIN' ? 'Administrator & Owner' : 'Sales Executive'}
-                </span>
+              <div className="text-left">
+                <div className="text-xs font-semibold text-slate-900 leading-tight">{activeUser.name}</div>
+                <div className="text-[10px] text-slate-400 leading-tight">
+                  {activeUser.role === 'ADMIN' ? 'Admin' : 'Sales Rep'}
+                </div>
               </div>
-              <button
-                onClick={logout}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors ml-1 cursor-pointer"
-                title="Log Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
             </div>
           </div>
         </header>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Mobile nav drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-slate-200 p-4 space-y-2 z-40">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentView === item.id;
-              return (
+          <div className="md:hidden bg-white border-b border-slate-200 z-10">
+            <div className="p-3">
+              <button
+                onClick={onOpenAddLead}
+                className="btn btn-primary btn-md w-full mb-3 text-sm"
+              >
+                <Plus className="w-4 h-4" />
+                New Lead
+              </button>
+            </div>
+            <nav className="px-3 pb-3 space-y-3">
+              {navGroups.map(group => (
+                <div key={group.group}>
+                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                    {group.group}
+                  </div>
+                  {group.items.map(item => {
+                    const Icon = item.icon;
+                    const isActive = currentView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => { onNavigate(item.id); setMobileMenuOpen(false); }}
+                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[#0F1115] text-white'
+                            : 'text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 ${isActive ? 'text-[#E53935]' : 'text-slate-400'}`} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+
+              <div className="pt-2 border-t border-slate-100">
                 <button
-                  key={item.id}
-                  onClick={() => {
-                    onNavigate(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                    isActive ? 'bg-[#0F1115] text-white' : 'text-slate-700 hover:bg-slate-100'
-                  }`}
+                  onClick={logout}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 cursor-pointer"
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
+                  <LogOut className="w-4 h-4" />
+                  Sign Out
                 </button>
-              );
-            })}
+              </div>
+            </nav>
           </div>
         )}
 
-        {/* Dynamic Page Container */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        {/* Page content */}
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
 
-      {/* Global Search Dialog (⌘K) */}
+      {/* Global Search */}
       <GlobalSearchModal
         isOpen={showGlobalSearch}
         onClose={() => setShowGlobalSearch(false)}
@@ -365,8 +452,9 @@ export const AppShell: React.FC<AppShellProps> = ({
           } else {
             onNavigate('leads');
           }
+          setShowGlobalSearch(false);
         }}
-        onOpenAddLead={onOpenAddLead}
+        onOpenAddLead={() => { onOpenAddLead(); setShowGlobalSearch(false); }}
       />
     </div>
   );

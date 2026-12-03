@@ -96,266 +96,150 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-4">
-      {/* Container */}
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-3">
-          <div className="flex justify-center px-4">
-            <SarvopayaLogo variant="horizontal" className="h-12 w-auto max-w-[280px]" />
+    <div className="min-h-screen bg-[#0F1115] flex flex-col justify-center items-center p-4">
+      <div className="w-full max-w-md space-y-5">
+        {/* Brand */}
+        <div className="text-center space-y-2">
+          <div className="flex justify-center">
+            <SarvopayaLogo variant="horizontal" className="h-10 w-auto max-w-[240px]" />
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/70 border border-slate-300/80 text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E53935]" />
-            <span>Enterprise Sales Operating System</span>
-          </div>
-          <p className="text-xs text-slate-500">
-            Strict Corporate Access Control · Mandatory Email Authentication · Admin Authorization Required
-          </p>
+          <p className="text-xs text-slate-500">Enterprise Sales Operating System</p>
         </div>
 
-        {/* Tab Toggle: Sign In vs Request Access */}
-        <div className="flex bg-slate-200/80 p-1 rounded-xl text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('LOGIN');
-              setError(null);
-            }}
+        {/* Mode Toggle */}
+        <div className="flex bg-white/5 p-1 rounded-xl text-xs font-semibold">
+          <button type="button"
+            onClick={() => { setMode('LOGIN'); setError(null); }}
             className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-              mode === 'LOGIN' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Authorized Sign In
+              mode === 'LOGIN' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-white'
+            }`}>
+            Sign In
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('REQUEST_ACCESS');
-              setError(null);
-            }}
+          <button type="button"
+            onClick={() => { setMode('REQUEST_ACCESS'); setError(null); }}
             className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-              mode === 'REQUEST_ACCESS' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
+              mode === 'REQUEST_ACCESS' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-white'
+            }`}>
             Request Access
           </button>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-sm space-y-5">
+        {/* Form Card */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xl space-y-4">
           {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2.5 animate-in fade-in">
-              <ShieldAlert className="w-4 h-4 text-[#E53935] shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{error}</span>
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
-
           {successMsg && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-start gap-2.5 animate-in fade-in">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{successMsg}</span>
+              <span>{successMsg}</span>
             </div>
           )}
 
           {mode === 'LOGIN' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Corporate Email Address <span className="text-[#E53935]">*</span>
-                </label>
+                <label className="label">Email <span className="text-red-500">*</span></label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                  <Mail className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E53935]/20 focus:border-[#E53935] bg-white font-medium"
-                  />
+                    className="input pl-9" />
                 </div>
-                <span className="text-[10px] text-slate-400 block mt-1">
-                  Email is required. Only pre-approved email accounts can log in.
-                </span>
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Account Password <span className="text-[#E53935]">*</span>
-                </label>
+                <label className="label">Password <span className="text-red-500">*</span></label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
+                  <Lock className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                  <input type={showPassword ? 'text' : 'password'} required value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full pl-9 pr-10 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E53935]/20 focus:border-[#E53935] font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700"
-                  >
+                    className="input pl-9 pr-10 font-mono" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700">
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60"
-              >
-                <span>{loading ? 'Verifying Authorization...' : 'Sign In with Email Credential'}</span>
+              <button type="submit" disabled={loading} className="btn btn-dark btn-lg w-full">
+                {loading ? 'Verifying...' : 'Sign In'}
                 <ArrowRight className="w-4 h-4 text-[#E53935]" />
               </button>
             </form>
           ) : (
-            <form onSubmit={handleRequestAccess} className="space-y-3.5 text-xs">
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>
-                  Admin approval required. Submitting this form creates a pending request. The Administrator must approve your email before you can log in.
-                </span>
+            <form onSubmit={handleRequestAccess} className="space-y-3">
+              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-800 flex gap-2">
+                <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>Admin approval required. Your request will be reviewed before you can log in.</span>
               </div>
-
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Full Employee Name <span className="text-[#E53935]">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={reqName}
-                  onChange={(e) => setReqName(e.target.value)}
-                  placeholder="e.g. Vikram Batra"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none"
-                />
+                <label className="label-sm">Full Name *</label>
+                <input type="text" required value={reqName} onChange={(e) => setReqName(e.target.value)} placeholder="Vikram Batra" className="input" />
               </div>
-
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Official Corporate Email <span className="text-[#E53935]">*</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={reqEmail}
-                  onChange={(e) => setReqEmail(e.target.value)}
-                  placeholder="vikram@sarvopaya.com"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none"
-                />
+                <label className="label-sm">Corporate Email *</label>
+                <input type="email" required value={reqEmail} onChange={(e) => setReqEmail(e.target.value)} placeholder="vikram@sarvopaya.com" className="input" />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Phone Number</label>
-                  <input
-                    type="text"
-                    value={reqPhone}
-                    onChange={(e) => setReqPhone(e.target.value)}
-                    placeholder="+91 98000 00000"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none"
-                  />
+                  <label className="label-sm">Phone</label>
+                  <input type="text" value={reqPhone} onChange={(e) => setReqPhone(e.target.value)} placeholder="+91 98000 00000" className="input" />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Desired Password</label>
-                  <input
-                    type="password"
-                    value={reqPassword}
-                    onChange={(e) => setReqPassword(e.target.value)}
-                    placeholder="Min 6 characters"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none"
-                  />
+                  <label className="label-sm">Password</label>
+                  <input type="password" value={reqPassword} onChange={(e) => setReqPassword(e.target.value)} placeholder="Min 6 chars" className="input" />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Requested Role</label>
-                  <select
-                    value={reqRole}
-                    onChange={(e) => setReqRole(e.target.value as UserRole)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-xl bg-white"
-                  >
-                    <option value="SALES_EXECUTIVE">Sales Executive (Isolated)</option>
+                  <label className="label-sm">Role</label>
+                  <select value={reqRole} onChange={(e) => setReqRole(e.target.value as UserRole)} className="select">
+                    <option value="SALES_EXECUTIVE">Sales Executive</option>
                     <option value="ADMIN">Administrator</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Job Title</label>
-                  <input
-                    type="text"
-                    value={reqTitle}
-                    onChange={(e) => setReqTitle(e.target.value)}
-                    placeholder="Sales Associate"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none"
-                  />
+                  <label className="label-sm">Job Title</label>
+                  <input type="text" value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} placeholder="Sales Associate" className="input" />
                 </div>
               </div>
-
-              <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-              >
+              <button type="submit" className="btn btn-dark btn-lg w-full">
                 <UserPlus className="w-4 h-4 text-[#E53935]" />
-                <span>Submit for Admin Approval</span>
+                Submit Request
               </button>
             </form>
           )}
 
-          {/* Role Isolation Note */}
-          <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1.5 justify-center text-center">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Zero unauthorized access. Admin (Jay) holds final approval authority.</span>
+          <div className="pt-3 border-t border-slate-100 flex items-center gap-1.5 justify-center text-xs text-slate-400">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+            <span>Strictly authorized access only</span>
           </div>
         </div>
 
-        {/* Quick Demo Pre-Approved Credentials Roster for Testing */}
-        <div className="bg-slate-100/80 rounded-2xl border border-slate-200/80 p-4 space-y-2">
-          <div className="flex items-center justify-between text-[10px] uppercase font-bold text-slate-500 tracking-wider">
-            <span>Pre-Approved Verified Accounts</span>
-            <span className="text-emerald-700 font-bold">Admin Authorized</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            {users
-              .filter((u) => u.status === 'ACTIVE')
-              .map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  onClick={() => handleQuickFill(u.id)}
-                  className="p-2.5 bg-white rounded-xl border border-slate-200/80 text-left hover:border-slate-400 transition-colors shadow-2xs group cursor-pointer"
-                >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <UserAvatar user={u} size="xs" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900 group-hover:text-[#E53935] transition-colors truncate text-xs">
-                          {u.name}
-                        </span>
-                        <span
-                          className={`text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0 ${
-                            u.role === 'ADMIN'
-                              ? 'bg-red-50 text-red-700'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {u.role === 'ADMIN' ? 'Owner' : 'Sales Rep'}
-                        </span>
-                      </div>
+        {/* Quick Fill Panel */}
+        <div className="bg-white/5 rounded-xl border border-white/10 p-4 space-y-2">
+          <p className="text-[10px] uppercase font-semibold text-slate-500 tracking-wider">Demo Accounts</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {users.filter((u) => u.status === 'ACTIVE').map((u) => (
+              <button key={u.id} type="button" onClick={() => handleQuickFill(u.id)}
+                className="p-2.5 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 text-left transition-colors cursor-pointer group">
+                <div className="flex items-center gap-2 mb-1">
+                  <UserAvatar user={u} size="xs" />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-white group-hover:text-[#E53935] transition-colors truncate">{u.name}</span>
+                      <span className={`text-[9px] font-bold px-1.5 rounded shrink-0 ${u.role === 'ADMIN' ? 'bg-red-900/40 text-red-300' : 'bg-white/10 text-slate-400'}`}>
+                        {u.role === 'ADMIN' ? 'Admin' : 'Rep'}
+                      </span>
                     </div>
                   </div>
-                  <div className="text-[11px] font-mono text-slate-600 truncate">
-                    Email: <strong className="text-slate-800">{u.email}</strong>
-                  </div>
-                  <div className="text-[10px] text-slate-400 truncate">
-                    Pass: <span className="font-mono">{u.password || 'Sarvopaya@2026'}</span>
-                  </div>
-                </button>
-              ))}
+                </div>
+                <div className="text-[10px] font-mono text-slate-500 truncate">{u.email}</div>
+              </button>
+            ))}
           </div>
         </div>
       </div>

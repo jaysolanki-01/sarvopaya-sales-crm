@@ -191,26 +191,16 @@ export const IntegrationsSettingsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-[#E53935]" />
-            <h2 className="text-base font-bold text-slate-900 tracking-tight">
-              Cloud Functions, Brevo & Backend Services
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Automated email triggers for lead assignment and approaching meetings powered by Firebase Functions.
-          </p>
+          <h2 className="page-title">Integrations</h2>
+          <p className="page-description">Cloud Functions, Brevo sync, and Discord webhook notifications.</p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Functions Live
-          </span>
-        </div>
+        <span className="badge badge-green self-start sm:self-auto">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          Functions Live
+        </span>
       </div>
 
       {testNotice && (

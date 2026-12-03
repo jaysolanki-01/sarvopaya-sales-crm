@@ -66,26 +66,20 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Top Banner with Quick Add */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">Interactive Sales Pipeline</h2>
-          <p className="text-xs text-slate-500">
-            Drag cards between stages. Instant state persistence with audit trail recording.
-          </p>
+          <h2 className="page-title">Sales Pipeline</h2>
+          <p className="page-description">Drag cards between stages. Changes are saved instantly with audit trail.</p>
         </div>
-
-        <button
-          onClick={onAddLead}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F1115] hover:bg-black text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer self-start sm:self-auto"
-        >
+        <button onClick={onAddLead} className="btn btn-dark btn-md self-start sm:self-auto">
           <Plus className="w-4 h-4 text-[#E53935]" />
-          <span>Add New Lead</span>
+          Add Lead
         </button>
       </div>
 
-      {/* Kanban Horizontal Scroll Container */}
-      <div className="flex gap-3.5 overflow-x-auto pb-6 pt-1 scrollbar-thin">
+      {/* Kanban Board */}
+      <div className="flex gap-3 overflow-x-auto pb-6 pt-1">
         {STAGES.map((col) => {
           const { count, totalValue, leads: stageLeads } = getStageStats(col.key);
 
@@ -94,26 +88,24 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
               key={col.key}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, col.key)}
-              className="w-72 shrink-0 flex flex-col bg-slate-100/60 rounded-2xl border border-slate-200/80 max-h-[calc(100vh-210px)]"
+              className="w-64 shrink-0 flex flex-col bg-slate-100/50 rounded-xl border border-slate-200 max-h-[calc(100vh-200px)]"
             >
-              {/* Column Header */}
-              <div className={`p-3.5 border-t-3 ${col.accentColor} bg-white rounded-t-2xl border-b border-slate-200/80`}>
+              {/* Column header */}
+              <div className={`p-3 border-t-2 ${col.accentColor} bg-white rounded-t-xl border-b border-slate-200`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 tracking-tight">{col.label}</span>
-                  <span className="text-[11px] font-mono font-bold text-slate-500">
-                    {count}
-                  </span>
+                  <span className="text-xs font-semibold text-slate-800">{col.label}</span>
+                  <span className="text-xs font-mono text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">{count}</span>
                 </div>
-                <div className="mt-1 font-mono font-bold text-xs text-slate-800">
+                <div className="mt-0.5 text-xs font-mono font-semibold text-slate-700">
                   {formatCurrency(totalValue)}
                 </div>
               </div>
 
-              {/* Cards List */}
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+              {/* Cards */}
+              <div className="flex-1 overflow-y-auto p-2 space-y-2">
                 {stageLeads.length === 0 ? (
-                  <div className="h-24 border border-dashed border-slate-200 rounded-xl flex items-center justify-center text-xs text-slate-400">
-                    Drop lead here
+                  <div className="h-20 border border-dashed border-slate-200 rounded-lg flex items-center justify-center text-xs text-slate-400">
+                    Drop here
                   </div>
                 ) : (
                   stageLeads.map((lead) => (
@@ -122,56 +114,41 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
                       draggable
                       onDragStart={(e) => handleDragStart(e, lead.id)}
                       onClick={() => onSelectLead(lead.id)}
-                      className="p-3.5 bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-2xs hover:shadow-xs transition-all cursor-grab active:cursor-grabbing space-y-2.5 group"
+                      className="p-3 bg-white rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all cursor-grab active:cursor-grabbing space-y-2 group"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-[10px] font-bold text-slate-500 tracking-wide">
-                          {lead.source}
-                        </span>
-                        <span
-                          className={`text-[10px] font-bold ${
-                            lead.priority === 'URGENT'
-                              ? 'text-red-700'
-                              : lead.priority === 'HIGH'
-                              ? 'text-amber-700'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          {lead.priority}
-                        </span>
+                      <div className="flex items-start justify-between gap-1">
+                        <span className="text-[10px] text-slate-400 truncate">{lead.source}</span>
+                        <span className={`text-[10px] font-semibold shrink-0 ${
+                          lead.priority === 'URGENT' ? 'text-red-600' :
+                          lead.priority === 'HIGH' ? 'text-amber-600' : 'text-slate-400'
+                        }`}>{lead.priority}</span>
                       </div>
 
                       <div>
-                        <div className="text-xs font-bold text-slate-900 group-hover:text-[#E53935] transition-colors line-clamp-1">
+                        <div className="text-xs font-semibold text-slate-900 group-hover:text-[#E53935] transition-colors line-clamp-1">
                           {lead.company}
                         </div>
-                        <div className="text-[11px] text-slate-500 line-clamp-1">{lead.name}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{lead.name}</div>
                       </div>
 
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                        <div className="font-mono font-black text-xs text-slate-900">
+                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                        <span className="text-xs font-mono font-semibold text-slate-900">
                           {formatCurrency(lead.dealValue, lead.currency)}
-                        </div>
-                        <div className="text-[11px] font-mono text-emerald-700 font-bold">
-                          {lead.probability}%
-                        </div>
+                        </span>
+                        <span className="text-[11px] font-mono text-emerald-700">{lead.probability}%</span>
                       </div>
 
-                      {/* Rep tag if admin */}
                       {isAdmin && (
                         <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                          <User className="w-3 h-3 text-slate-400" />
-                          <span>{lead.ownerName}</span>
+                          <User className="w-2.5 h-2.5" />
+                          <span className="truncate">{lead.ownerName}</span>
                         </div>
                       )}
 
-                      {/* Next follow-up text */}
                       {lead.nextFollowUpDate && (
-                        <div className="text-[10px] text-slate-600 flex items-center gap-1.5 pt-0.5">
-                          <Clock className="w-3 h-3 text-amber-600 shrink-0" />
-                          <span className="truncate">
-                            {lead.nextAction} · {formatDate(lead.nextFollowUpDate)}
-                          </span>
+                        <div className="text-[10px] text-slate-500 flex items-center gap-1 pt-0.5">
+                          <Clock className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                          <span className="truncate">{formatDate(lead.nextFollowUpDate)}</span>
                         </div>
                       )}
                     </div>

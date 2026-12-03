@@ -196,67 +196,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Executive Command Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs">
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">Executive Sales Command Center</h1>
-            <span className="w-2 h-2 rounded-full bg-emerald-500" title="Live Telemetry" />
+            <h1 className="page-title">Command Center</h1>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Live" />
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Real-time pipeline analytics, revenue attribution & team performance overview.
-          </p>
+          <p className="page-description">Real-time pipeline analytics, revenue attribution &amp; team performance.</p>
         </div>
 
-        {/* Global Admin Perspective Segmented Control & Morning Brief CTA */}
-        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+        {/* Controls */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowMorningBriefModal(true)}
-            className="px-3.5 py-1.5 bg-[#0F1115] hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer border border-slate-700"
-            title="Automated Morning Email Brief"
+            className="btn btn-dark btn-sm"
           >
             <Mail className="w-3.5 h-3.5 text-[#E53935]" />
-            <span>Morning Brief Email</span>
+            Morning Brief
           </button>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-            <button
-              onClick={() => setAdminLeadFilter('ALL')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                adminLeadFilter === 'ALL'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All Company Data
-            </button>
-
-            <button
-              onClick={() => setAdminLeadFilter('MY_LEADS')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                adminLeadFilter === 'MY_LEADS'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              My Personal Leads
-            </button>
-
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200">
+            {(['ALL', 'MY_LEADS'] as const).map(opt => (
+              <button
+                key={opt}
+                onClick={() => setAdminLeadFilter(opt)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                  adminLeadFilter === opt
+                    ? 'bg-white text-slate-900 shadow-sm font-semibold'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {opt === 'ALL' ? 'All Leads' : 'My Leads'}
+              </button>
+            ))}
             <select
               value={adminLeadFilter.startsWith('user-') && adminLeadFilter !== 'MY_LEADS' ? adminLeadFilter : ''}
-              onChange={(e) => {
-                if (e.target.value) setAdminLeadFilter(e.target.value);
-              }}
-              className="text-xs font-semibold px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-700 outline-none"
+              onChange={(e) => { if (e.target.value) setAdminLeadFilter(e.target.value); }}
+              className="text-xs px-2 py-1 bg-white border border-slate-200 rounded-md text-slate-700 outline-none cursor-pointer"
             >
-              <option value="">By Sales Rep...</option>
-              {users
-                .filter((u) => u.id !== 'user-admin')
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
+              <option value="">By Rep...</option>
+              {users.filter(u => u.id !== 'user-admin').map(u => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
             </select>
           </div>
         </div>
@@ -271,48 +253,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       />
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {/* Total Pipeline */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Active Pipeline</span>
-          <div className="text-2xl font-mono font-black text-slate-900 tracking-tight">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="stat-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Active Pipeline</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-blue-600" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-slate-900 font-mono tracking-tight">
             {formatCurrency(totalPipelineValue)}
           </div>
-          <div className="text-xs text-slate-500 pt-0.5">
-            Weighted: <strong className="font-mono text-emerald-700">{formatCurrency(weightedPipelineValue)}</strong>
+          <div className="text-xs text-slate-500">
+            Weighted: <span className="font-semibold text-emerald-700 font-mono">{formatCurrency(weightedPipelineValue)}</span>
           </div>
         </div>
 
-        {/* Won Revenue */}
-        <div className="p-5 bg-white rounded-2xl border border-emerald-200/90 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Closed Won Revenue</span>
-          <div className="text-2xl font-mono font-black text-emerald-900 tracking-tight">
+        <div className="stat-card border-emerald-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Closed Won</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-emerald-800 font-mono tracking-tight">
             {formatCurrency(totalWonRevenue)}
           </div>
-          <div className="text-xs text-emerald-700 pt-0.5">
-            {wonLeads.length} deals closed won
+          <div className="text-xs text-emerald-700">
+            {wonLeads.length} {wonLeads.length === 1 ? 'deal' : 'deals'} won
           </div>
         </div>
 
-        {/* Active Deals */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Deals</span>
-          <div className="text-2xl font-mono font-black text-slate-900 tracking-tight">
+        <div className="stat-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Active Deals</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
+              <Layers className="w-4 h-4 text-slate-600" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-slate-900 font-mono tracking-tight">
             {activeOpportunities.length}
           </div>
-          <div className="text-xs text-slate-500 pt-0.5">
-            Avg size: <strong className="font-mono">{formatCurrency(avgDealValue)}</strong>
+          <div className="text-xs text-slate-500">
+            Avg: <span className="font-semibold font-mono">{formatCurrency(avgDealValue)}</span>
           </div>
         </div>
 
-        {/* Conversion Rate */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Win Rate</span>
-          <div className="text-2xl font-mono font-black text-[#E53935] tracking-tight">
+        <div className="stat-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Win Rate</span>
+            <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4 text-[#E53935]" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-[#E53935] font-mono tracking-tight">
             {conversionRate}%
           </div>
-          <div className="text-xs text-slate-500 pt-0.5">
-            Lost: <span className="font-mono text-slate-600">{formatCurrency(totalLostRevenue)}</span>
+          <div className="text-xs text-slate-500">
+            Lost: <span className="font-mono">{formatCurrency(totalLostRevenue)}</span>
           </div>
         </div>
       </div>
@@ -326,55 +324,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         height="440px"
       />
 
-      {/* ========================================================================= */}
-      {/* RECHARTS VISUALIZATION: SALES PIPELINE & CONVERSION RATE BY EMPLOYEE */}
-      {/* ========================================================================= */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Chart: Pipeline & Conversion */}
+      <div className="card p-6 space-y-5">
+        <div className="section-header">
           <div>
-            <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#E53935]" />
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                Sales Pipeline Value & Lead Conversion Rate by Employee
-              </h3>
+            <div className="flex items-center gap-2 mb-0.5">
+              <BarChart3 className="w-4 h-4 text-[#E53935]" />
+              <h3 className="section-title">Pipeline Value &amp; Win Rate by Rep</h3>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Comparative visualization of active deal volume (in ₹ Lakhs) and win rates achieved across the sales roster.
-            </p>
+            <p className="section-subtitle">Active deal volume (₹ Lakhs) and conversion rates across the sales team.</p>
           </div>
 
-          {/* Metric Selector Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start sm:self-auto text-xs">
-            <button
-              onClick={() => setActiveChartMetric('combined')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                activeChartMetric === 'combined'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Combined View
-            </button>
-            <button
-              onClick={() => setActiveChartMetric('pipeline')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                activeChartMetric === 'pipeline'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Pipeline Value (₹)
-            </button>
-            <button
-              onClick={() => setActiveChartMetric('conversion')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                activeChartMetric === 'conversion'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Win Rate (%)
-            </button>
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200 self-start">
+            {(['combined', 'pipeline', 'conversion'] as const).map(metric => (
+              <button
+                key={metric}
+                onClick={() => setActiveChartMetric(metric)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                  activeChartMetric === metric
+                    ? 'bg-white text-slate-900 shadow-sm font-semibold'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {metric === 'combined' ? 'Combined' : metric === 'pipeline' ? 'Pipeline' : 'Win Rate'}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -560,49 +534,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </ResponsiveContainer>
         </div>
 
-        {/* Employee Performance Matrix Table */}
-        <div className="pt-2 border-t border-slate-100 overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        {/* Performance table */}
+        <div className="border-t border-slate-100 overflow-x-auto">
+          <table className="table">
             <thead>
-              <tr className="text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                <th className="pb-2.5">Sales Representative</th>
-                <th className="pb-2.5">Role</th>
-                <th className="pb-2.5">Active Deals</th>
-                <th className="pb-2.5">Pipeline Value</th>
-                <th className="pb-2.5">Closed Won</th>
-                <th className="pb-2.5 text-right">Conversion Win Rate</th>
+              <tr>
+                <th>Sales Representative</th>
+                <th>Role</th>
+                <th>Active Deals</th>
+                <th>Pipeline Value</th>
+                <th>Closed Won</th>
+                <th className="text-right">Win Rate</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
+            <tbody>
               {employeePerformanceData.map((rep) => (
-                <tr key={rep.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-2.5 font-bold text-slate-900">{rep.name}</td>
-                  <td className="py-2.5">
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                        rep.role === 'Admin' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
+                <tr key={rep.id}>
+                  <td className="font-semibold text-slate-900">{rep.name}</td>
+                  <td>
+                    <span className={`badge ${rep.role === 'Admin' ? 'badge-red' : 'badge-slate'}`}>
                       {rep.role}
                     </span>
                   </td>
-                  <td className="py-2.5 font-mono text-slate-700">{rep.activeDeals} deals</td>
-                  <td className="py-2.5 font-mono font-bold text-slate-900">
-                    {formatCurrency(rep.pipelineValue)}
+                  <td className="font-mono">{rep.activeDeals}</td>
+                  <td className="font-mono font-semibold">{formatCurrency(rep.pipelineValue)}</td>
+                  <td className="font-mono font-semibold text-emerald-700">
+                    {formatCurrency(rep.wonRevenue)} <span className="text-slate-400 font-normal">({rep.wonDeals})</span>
                   </td>
-                  <td className="py-2.5 font-mono font-bold text-emerald-700">
-                    {formatCurrency(rep.wonRevenue)} ({rep.wonDeals} won)
-                  </td>
-                  <td className="py-2.5 text-right">
-                    <span
-                      className={`font-mono font-black ${
-                        rep.winRate >= 70
-                          ? 'text-emerald-700'
-                          : rep.winRate >= 40
-                          ? 'text-amber-700'
-                          : 'text-red-700'
-                      }`}
-                    >
+                  <td className="text-right">
+                    <span className={`font-mono font-bold ${
+                      rep.winRate >= 70 ? 'text-emerald-700' : rep.winRate >= 40 ? 'text-amber-700' : 'text-red-700'
+                    }`}>
                       {rep.winRate}%
                     </span>
                   </td>
@@ -613,58 +575,69 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       </div>
 
-      {/* Operational Attention Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 bg-white border border-slate-200/90 rounded-2xl shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Follow-ups Due Today</span>
-            <div className="text-2xl font-black text-slate-900 font-mono">{followUpsDueToday}</div>
-            <p className="text-xs text-slate-500">Scheduled for today&apos;s outreach</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-5 bg-white border border-slate-200/90 rounded-2xl shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-red-700">Overdue Follow-ups</span>
-            <div className="text-2xl font-black text-red-700 font-mono">{overdueFollowUps}</div>
-            <p className="text-xs text-slate-500">Requires executive check-in</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
-            <AlertCircle className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-5 bg-white border border-slate-200/90 rounded-2xl shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-violet-700">Meetings on Calendar</span>
-            <div className="text-2xl font-black text-slate-900 font-mono">{upcomingMeetingsCount}</div>
-            <p className="text-xs text-slate-500">Google Meet demos & calls</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
-            <Calendar className="w-5 h-5" />
-          </div>
-        </div>
+      {/* Operational attention */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[
+          {
+            label: 'Follow-ups Due Today',
+            value: followUpsDueToday,
+            desc: "Scheduled for today's outreach",
+            icon: Clock,
+            iconBg: 'bg-amber-50',
+            iconColor: 'text-amber-600',
+            valueColor: 'text-slate-900',
+          },
+          {
+            label: 'Overdue Follow-ups',
+            value: overdueFollowUps,
+            desc: 'Requires immediate check-in',
+            icon: AlertCircle,
+            iconBg: 'bg-red-50',
+            iconColor: 'text-red-600',
+            valueColor: overdueFollowUps > 0 ? 'text-red-700' : 'text-slate-900',
+          },
+          {
+            label: 'Upcoming Meetings',
+            value: upcomingMeetingsCount,
+            desc: 'Scheduled demos & calls',
+            icon: Calendar,
+            iconBg: 'bg-violet-50',
+            iconColor: 'text-violet-600',
+            valueColor: 'text-slate-900',
+          },
+        ].map(item => {
+          const Icon = item.icon;
+          return (
+            <div key={item.label} className="stat-card flex-row items-center justify-between">
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{item.label}</span>
+                <div className={`text-2xl font-bold font-mono ${item.valueColor}`}>{item.value}</div>
+                <p className="text-xs text-slate-500">{item.desc}</p>
+              </div>
+              <div className={`w-10 h-10 rounded-xl ${item.iconBg} flex items-center justify-center shrink-0`}>
+                <Icon className={`w-5 h-5 ${item.iconColor}`} />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Sales Funnel Breakdown */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Sales Funnel */}
+      <div className="card p-6 space-y-4">
+        <div className="section-header">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Sales Conversion Funnel</h3>
-            <p className="text-xs text-slate-500">Volume and weighted progression from discovery to closed won</p>
+            <h3 className="section-title">Sales Conversion Funnel</h3>
+            <p className="section-subtitle">Volume and weighted progression from discovery to closed won</p>
           </div>
           <button
             onClick={onOpenPipeline}
-            className="text-xs font-bold text-[#E53935] hover:underline cursor-pointer"
+            className="text-sm font-medium text-[#E53935] hover:text-[#C62828] flex items-center gap-1 cursor-pointer"
           >
-            Open Kanban Board →
+            Kanban view <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="space-y-3 pt-2">
+        <div className="space-y-3">
           {funnelStages.map((stg) => {
             const stageLeads = filteredLeads.filter((l) => l.stage === stg.stage);
             const count = stageLeads.length;
@@ -673,19 +646,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             return (
               <div key={stg.stage} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-800">{stg.label}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono font-bold text-slate-700">{formatCurrency(value)}</span>
-                    <span className="text-slate-400 font-mono w-14 text-right">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-slate-700">{stg.label}</span>
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="font-mono font-semibold text-slate-700">{formatCurrency(value)}</span>
+                    <span className="text-slate-400 font-mono w-16 text-right">
                       {count} ({percentage}%)
                     </span>
                   </div>
                 </div>
-                <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#0F1115] rounded-full transition-all duration-300"
-                    style={{ width: `${Math.max(percentage, count > 0 ? 5 : 0)}%` }}
+                    className="h-full bg-[#0F1115] rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(percentage, count > 0 ? 4 : 0)}%` }}
                   />
                 </div>
               </div>

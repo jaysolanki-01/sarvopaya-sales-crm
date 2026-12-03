@@ -58,106 +58,66 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 tracking-tight">Sales Follow-Up Command Center</h2>
-          <p className="text-xs text-slate-500">
-            Never lose a prospect. Prioritize today&apos;s calls, WhatsApps, and overdue alerts.
-          </p>
+          <h2 className="page-title">Follow-Ups</h2>
+          <p className="page-description">Track every touchpoint. Never lose a prospect.</p>
         </div>
-
-        <button
-          onClick={onScheduleFollowUp}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>+ Add Follow-Up</span>
+        <button onClick={onScheduleFollowUp} className="btn btn-dark btn-md self-start sm:self-auto">
+          <Plus className="w-4 h-4 text-[#E53935]" />
+          Add Follow-Up
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 bg-white px-4 rounded-xl shadow-xs overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('today')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
-            activeTab === 'today'
-              ? 'border-amber-600 text-amber-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <span>Today ({todayList.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('upcoming')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
-            activeTab === 'upcoming'
-              ? 'border-amber-600 text-amber-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Upcoming 7 Days ({upcomingList.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('overdue')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
-            activeTab === 'overdue'
-              ? 'border-red-600 text-red-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <span className="text-red-600">Overdue ({overdueList.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('completed')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
-            activeTab === 'completed'
-              ? 'border-emerald-600 text-emerald-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Completed ({completedList.length})
-        </button>
+      <div className="flex border-b border-slate-200 bg-white rounded-t-xl overflow-x-auto">
+        {([
+          { id: 'today', label: `Today (${todayList.length})` },
+          { id: 'upcoming', label: `Upcoming (${upcomingList.length})` },
+          { id: 'overdue', label: `Overdue (${overdueList.length})`, danger: true },
+          { id: 'completed', label: `Completed (${completedList.length})` },
+        ] as const).map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === tab.id
+                ? tab.danger ? 'border-red-500 text-red-600' : 'border-[#E53935] text-[#E53935]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* Follow-up Cards */}
-      <div className="space-y-3">
+      <div className="space-y-2">
         {currentList.length === 0 ? (
-          <div className="p-12 bg-white rounded-2xl border border-slate-200 text-center">
-            <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-800">You are all caught up!</p>
-            <p className="text-xs text-slate-400 mt-1">No pending follow-ups in this view.</p>
+          <div className="card">
+            <div className="empty-state">
+              <div className="empty-state-icon"><CheckCircle2 className="w-5 h-5 text-emerald-500" /></div>
+              <p className="empty-state-title">All caught up!</p>
+              <p className="empty-state-desc">No pending follow-ups in this view.</p>
+            </div>
           </div>
         ) : (
           currentList.map((fu) => (
-            <div
-              key={fu.id}
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="space-y-1.5">
+            <div key={fu.id} className="card-hover p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#111215] text-white">
-                    {fu.action}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      fu.priority === 'URGENT'
-                        ? 'bg-red-100 text-red-800'
-                        : fu.priority === 'HIGH'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {fu.priority}
-                  </span>
-                  <span className="text-xs font-mono font-medium text-slate-500">
-                    Due: {formatDate(fu.dueDate)} at {fu.dueTime}
+                  <span className="badge badge-dark">{fu.action}</span>
+                  <span className={`badge ${
+                    fu.priority === 'URGENT' ? 'badge-red' :
+                    fu.priority === 'HIGH' ? 'badge-amber' : 'badge-slate'
+                  }`}>{fu.priority}</span>
+                  <span className="text-xs font-mono text-slate-500">
+                    Due: {formatDate(fu.dueDate)} · {fu.dueTime}
                   </span>
                 </div>
 
-                <div
-                  onClick={() => onSelectLead(fu.leadId)}
-                  className="text-base font-bold text-slate-900 hover:text-[#E53935] cursor-pointer transition-colors"
-                >
+                <div onClick={() => onSelectLead(fu.leadId)}
+                  className="text-sm font-semibold text-slate-900 hover:text-[#E53935] cursor-pointer transition-colors">
                   {fu.leadCompany}
                 </div>
                 <div className="text-xs text-slate-500">
@@ -165,35 +125,24 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
                 </div>
 
                 {fu.notes && (
-                  <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 max-w-2xl">
-                    {fu.notes}
-                  </p>
+                  <p className="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100 max-w-2xl">{fu.notes}</p>
                 )}
-
                 {fu.completedNotes && (
-                  <p className="text-xs text-emerald-800 bg-emerald-50 p-2 rounded-lg border border-emerald-100 max-w-2xl">
+                  <p className="text-xs text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-100 max-w-2xl">
                     <strong>Outcome:</strong> {fu.completedNotes}
                   </p>
                 )}
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <div className="shrink-0 self-end sm:self-center">
                 {fu.status !== 'COMPLETED' ? (
-                  <button
-                    onClick={() => {
-                      setCompleteNotesModal(fu);
-                      setOutcomeNotes('');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Mark Done</span>
+                  <button onClick={() => { setCompleteNotesModal(fu); setOutcomeNotes(''); }}
+                    className="btn btn-secondary btn-sm">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    Mark Done
                   </button>
                 ) : (
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                    Done
-                  </span>
+                  <span className="badge badge-green">Done</span>
                 )}
               </div>
             </div>
@@ -203,42 +152,25 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
 
       {/* Complete Outcome Modal */}
       {completeNotesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Record Follow-up Outcome</h3>
-            <p className="text-xs text-slate-500">
-              {completeNotesModal.action} with {completeNotesModal.leadCompany}
-            </p>
-
-            <form onSubmit={handleFinishCompletion} className="space-y-4">
+        <div className="modal-backdrop">
+          <div className="modal max-w-md">
+            <div className="modal-header">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  What was the result of this follow-up?
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={outcomeNotes}
+                <h3 className="text-sm font-semibold text-slate-900">Record Follow-up Outcome</h3>
+                <p className="text-xs text-slate-500">{completeNotesModal.action} · {completeNotesModal.leadCompany}</p>
+              </div>
+            </div>
+            <form onSubmit={handleFinishCompletion}>
+              <div className="modal-body">
+                <label className="label">What was the result?</label>
+                <textarea rows={3} required value={outcomeNotes}
                   onChange={(e) => setOutcomeNotes(e.target.value)}
                   placeholder="Client confirmed interest, requested revised pricing by Thursday..."
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
+                  className="textarea" />
               </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCompleteNotesModal(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
-                >
-                  Save & Complete
-                </button>
+              <div className="modal-footer">
+                <button type="button" onClick={() => setCompleteNotesModal(null)} className="btn btn-secondary btn-md">Cancel</button>
+                <button type="submit" className="btn btn-primary btn-md">Save & Complete</button>
               </div>
             </form>
           </div>

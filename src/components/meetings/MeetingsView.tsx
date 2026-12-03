@@ -76,117 +76,83 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 tracking-tight">Client Meetings & Demos</h2>
-          <p className="text-xs text-slate-500">
-            Integrated with Google Calendar, Google Meet & Dual-Timezone scheduling
-          </p>
+          <h2 className="page-title">Meetings</h2>
+          <p className="page-description">Google Calendar & Meet integrated scheduling with dual-timezone support.</p>
         </div>
-
-        <button
-          onClick={onScheduleMeeting}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>+ Schedule Meeting</span>
+        <button onClick={onScheduleMeeting} className="btn btn-dark btn-md self-start sm:self-auto">
+          <Plus className="w-4 h-4 text-[#E53935]" />
+          Schedule Meeting
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 bg-white px-4 rounded-xl shadow-xs">
-        <button
-          onClick={() => setActiveTab('today')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'today'
-              ? 'border-violet-600 text-violet-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Today&apos;s Meetings ({todayMeetings.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('upcoming')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'upcoming'
-              ? 'border-violet-600 text-violet-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Upcoming ({upcomingMeetings.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('past')}
-          className={`py-3.5 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'past'
-              ? 'border-violet-600 text-violet-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Completed / Past ({pastMeetings.length})
-        </button>
+      <div className="flex border-b border-slate-200 bg-white rounded-t-xl overflow-x-auto">
+        {([
+          { id: 'today', label: `Today (${todayMeetings.length})` },
+          { id: 'upcoming', label: `Upcoming (${upcomingMeetings.length})` },
+          { id: 'past', label: `Completed (${pastMeetings.length})` },
+        ] as const).map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === tab.id
+                ? 'border-[#E53935] text-[#E53935]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* Meeting Cards List */}
+      {/* Meeting Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {currentList.length === 0 ? (
-          <div className="col-span-2 p-12 bg-white rounded-2xl border border-slate-200 text-center">
-            <Calendar className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-700">No meetings in this section</p>
-            <p className="text-xs text-slate-400 mt-1">You are all caught up on scheduled syncs.</p>
+          <div className="col-span-2 card">
+            <div className="empty-state">
+              <div className="empty-state-icon"><Calendar className="w-5 h-5 text-slate-400" /></div>
+              <p className="empty-state-title">No meetings here</p>
+              <p className="empty-state-desc">You're all caught up on scheduled syncs.</p>
+            </div>
           </div>
         ) : (
           currentList.map((m) => (
-            <div
-              key={m.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 hover:border-slate-300 transition-all flex flex-col justify-between"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                      m.status === 'Completed'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-violet-100 text-violet-800'
-                    }`}
-                  >
-                    {m.meetingType} • {m.status}
+            <div key={m.id} className="card-hover p-5 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`badge ${m.status === 'Completed' ? 'badge-green' : 'badge-blue'}`}>
+                    {m.meetingType} · {m.status}
                   </span>
-
                   <DualTimeDisplay clientTimezone={m.clientTimezone} compact />
                 </div>
 
                 <h3
                   onClick={() => onSelectLead(m.leadId)}
-                  className="text-base font-bold text-slate-900 hover:text-[#E53935] cursor-pointer transition-colors"
+                  className="text-sm font-semibold text-slate-900 hover:text-[#E53935] cursor-pointer transition-colors leading-snug"
                 >
                   {m.title}
                 </h3>
 
-                <div className="text-xs text-slate-500 font-medium">
-                  Client: <strong className="text-slate-800">{m.leadCompany}</strong> ({m.leadName})
+                <div className="text-xs text-slate-500">
+                  Client: <strong className="text-slate-700">{m.leadCompany}</strong> ({m.leadName})
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 font-mono">
-                  <Clock className="w-4 h-4 text-violet-600 shrink-0" />
-                  <span>
-                    {formatDate(m.date)} at {m.time} ({m.durationMinutes} mins)
-                  </span>
+                <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
+                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="font-mono">{formatDate(m.date)} · {m.time} · {m.durationMinutes}m</span>
                 </div>
 
                 {m.googleMeetUrl && (
-                  <div className="pt-1 flex flex-wrap items-center gap-2">
-                    <a
-                      href={m.googleMeetUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold transition-colors"
-                    >
-                      <Video className="w-4 h-4 text-emerald-600" />
-                      <span>Join via Google Meet</span>
-                      <ExternalLink className="w-3 h-3 text-emerald-600" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={m.googleMeetUrl} target="_blank" rel="noopener noreferrer"
+                      className="btn btn-secondary btn-sm">
+                      <Video className="w-3.5 h-3.5 text-emerald-600" />
+                      Join Meet
+                      <ExternalLink className="w-3 h-3" />
                     </a>
-
                     <a
                       href={createGoogleCalendarUrl({
                         title: m.title,
@@ -197,71 +163,46 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                         description: `Client: ${m.leadCompany}\nHost: ${m.userName || 'Sales Rep'}\nGoogle Meet Room: ${m.googleMeetUrl || 'N/A'}`,
                         attendees: m.attendees || (m.leadEmail ? [m.leadEmail] : []),
                       })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-800 rounded-lg text-xs font-semibold transition-colors border border-violet-200"
-                      title="Sync directly to your personal Google Calendar account"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-violet-600" />
-                      <span>Add to Google Calendar</span>
-                      <ExternalLink className="w-3 h-3 text-violet-500" />
+                      target="_blank" rel="noopener noreferrer"
+                      className="btn btn-secondary btn-sm">
+                      <Calendar className="w-3.5 h-3.5" />
+                      Add to Calendar
                     </a>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadIcsFile({
-                          title: m.title,
-                          startDate: m.date,
-                          startTime: m.time,
-                          durationMinutes: m.durationMinutes || 45,
-                          location: m.googleMeetUrl || m.location || 'Google Meet',
-                          description: `Client: ${m.leadCompany}\nHost: ${m.userName || 'Sales Rep'}\nGoogle Meet Room: ${m.googleMeetUrl || 'N/A'}`,
-                          attendees: m.attendees || (m.leadEmail ? [m.leadEmail] : []),
-                        }, `meeting-${m.leadCompany.toLowerCase().replace(/[^a-z0-9]/g, '-')}`)
-                      }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-medium transition-colors"
-                      title="Download .ics file for Outlook, Apple Calendar, or Google Calendar import"
-                    >
-                      <span>.ICS</span>
-                    </button>
+                    <button type="button"
+                      onClick={() => downloadIcsFile({
+                        title: m.title,
+                        startDate: m.date,
+                        startTime: m.time,
+                        durationMinutes: m.durationMinutes || 45,
+                        location: m.googleMeetUrl || m.location || 'Google Meet',
+                        description: `Client: ${m.leadCompany}\nHost: ${m.userName || 'Sales Rep'}\nGoogle Meet Room: ${m.googleMeetUrl || 'N/A'}`,
+                        attendees: m.attendees || (m.leadEmail ? [m.leadEmail] : []),
+                      }, `meeting-${m.leadCompany.toLowerCase().replace(/[^a-z0-9]/g, '-')}`)}
+                      className="btn btn-secondary btn-sm">.ICS</button>
                   </div>
                 )}
 
-                {/* Debrief notes if already present */}
                 {m.summary && (
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-                    <div className="font-bold text-slate-700 flex items-center justify-between">
-                      <span>Post-Meeting Outcome:</span>
-                      <span className="text-emerald-700 font-bold">{m.clientInterest} Interest</span>
+                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-100 text-xs space-y-1">
+                    <div className="flex items-center justify-between font-semibold text-slate-700">
+                      <span>Outcome</span>
+                      <span className="text-emerald-700">{m.clientInterest} Interest</span>
                     </div>
                     <p className="text-slate-600">{m.summary}</p>
-                    {m.nextStep && (
-                      <div className="text-slate-500 text-[11px] pt-1">
-                        <strong>Next Step:</strong> {m.nextStep}
-                      </div>
-                    )}
+                    {m.nextStep && <p className="text-slate-500 pt-0.5"><strong>Next:</strong> {m.nextStep}</p>}
                   </div>
                 )}
               </div>
 
-              {/* Action buttons */}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">Rep: {m.userName}</span>
-
+                <span className="text-xs text-slate-400">{m.userName}</span>
                 {m.status !== 'Completed' ? (
-                  <button
-                    onClick={() => handleOpenDebrief(m)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-violet-600" />
-                    <span>How did the meeting go? (Debrief)</span>
+                  <button onClick={() => handleOpenDebrief(m)} className="btn btn-secondary btn-sm">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    Post Debrief
                   </button>
                 ) : (
-                  <button
-                    onClick={() => handleOpenDebrief(m)}
-                    className="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
-                  >
+                  <button onClick={() => handleOpenDebrief(m)} className="btn btn-ghost btn-sm">
                     Edit Debrief
                   </button>
                 )}
@@ -271,99 +212,53 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
         )}
       </div>
 
-      {/* Post-Meeting Debrief Modal */}
+      {/* Debrief Modal */}
       {selectedMeetingForDebrief && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="modal-backdrop">
+          <div className="modal max-w-lg">
+            <div className="modal-header">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Post-Meeting Debrief</h3>
-                <p className="text-xs text-slate-500">
-                  {selectedMeetingForDebrief.title} • {selectedMeetingForDebrief.leadCompany}
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">Post-Meeting Debrief</h3>
+                <p className="text-xs text-slate-500">{selectedMeetingForDebrief.title} · {selectedMeetingForDebrief.leadCompany}</p>
               </div>
             </div>
-
-            <form onSubmit={handleSaveDebrief} className="space-y-4">
+            <form onSubmit={handleSaveDebrief} className="modal-body space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Client Interest Level
-                </label>
+                <label className="label">Client Interest Level</label>
                 <div className="grid grid-cols-4 gap-2">
                   {(['Low', 'Medium', 'High', 'Very High'] as const).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => setClientInterest(lvl)}
-                      className={`py-2 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
-                        clientInterest === lvl
-                          ? 'bg-[#111215] text-white border-black'
-                          : 'bg-slate-50 text-slate-700 border-slate-200'
-                      }`}
-                    >
+                    <button key={lvl} type="button" onClick={() => setClientInterest(lvl)}
+                      className={`py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                        clientInterest === lvl ? 'bg-[#0F1115] text-white border-[#0F1115]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                      }`}>
                       {lvl}
                     </button>
                   ))}
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Meeting Summary & Key Discussion Points
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
+                <label className="label">Meeting Summary</label>
+                <textarea rows={3} required value={summary} onChange={(e) => setSummary(e.target.value)}
                   placeholder="What was pitched? What did the client respond? Budget feedback?"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
+                  className="textarea" />
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Client Objections / Concerns (If any)
-                </label>
-                <input
-                  type="text"
-                  value={objections}
-                  onChange={(e) => setObjections(e.target.value)}
-                  placeholder="e.g. Price too high, deployment timeline too long, competitor comparison..."
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
+                <label className="label">Client Objections (optional)</label>
+                <input type="text" value={objections} onChange={(e) => setObjections(e.target.value)}
+                  placeholder="e.g. Price too high, timeline concerns..."
+                  className="input" />
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Next Action Committed
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nextStep}
-                  onChange={(e) => setNextStep(e.target.value)}
+                <label className="label">Next Action Committed</label>
+                <input type="text" required value={nextStep} onChange={(e) => setNextStep(e.target.value)}
                   placeholder="e.g. Send revised quotation by Friday 2 PM"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setSelectedMeetingForDebrief(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm"
-                >
-                  Save Debrief & Mark Completed
-                </button>
+                  className="input" />
               </div>
             </form>
+            <div className="modal-footer">
+              <button type="button" onClick={() => setSelectedMeetingForDebrief(null)} className="btn btn-secondary btn-md">Cancel</button>
+              <button type="button" onClick={handleSaveDebrief} className="btn btn-primary btn-md">Save & Mark Completed</button>
+            </div>
           </div>
         </div>
       )}
