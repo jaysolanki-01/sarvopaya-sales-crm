@@ -1,5 +1,5 @@
 export const GOOGLE_MAPS_API_KEY =
-  process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
+  (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY ||
   'AIzaSyDd6YHm9t5m5VWMRIIZTonGY9wLvgjf8SY';
 
 let googleMapsPromise: Promise<void> | null = null;
