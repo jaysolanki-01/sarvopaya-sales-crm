@@ -4,35 +4,35 @@
 @layer base {
   :root {
     /* Brand */
-    --brand: #E53935;
-    --brand-dark: #C62828;
-    --brand-light: #FFEBEE;
+    --brand: #0878F9;
+    --brand-dark: #0660CC;
+    --brand-light: #EAF3FF;
 
     /* Sidebar */
-    --sidebar-bg: #0F1115;
-    --sidebar-hover: rgba(255,255,255,0.06);
-    --sidebar-active: rgba(255,255,255,0.10);
-    --sidebar-border: rgba(255,255,255,0.08);
-    --sidebar-text: rgba(255,255,255,0.65);
-    --sidebar-text-active: #FFFFFF;
-    --sidebar-label: rgba(255,255,255,0.35);
+    --sidebar-bg: #FFFFFF;
+    --sidebar-hover: #F4F6FA;
+    --sidebar-active: #EAF3FF;
+    --sidebar-border: #DCE5F2;
+    --sidebar-text: #64748B;
+    --sidebar-text-active: #0B1730;
+    --sidebar-label: #94A3B8;
 
     /* Surfaces */
-    --bg-page: #F4F6F9;
+    --bg-page: #F4F6FA;
     --bg-surface: #FFFFFF;
     --bg-surface-raised: #FFFFFF;
     --bg-muted: #F8FAFC;
 
     /* Typography */
-    --text-primary: #0F172A;
+    --text-primary: #0B1730;
     --text-secondary: #64748B;
     --text-tertiary: #94A3B8;
     --text-disabled: #CBD5E1;
 
     /* Borders */
-    --border: #E2E8F0;
+    --border: #DCE5F2;
     --border-strong: #CBD5E1;
-    --border-focus: #E53935;
+    --border-focus: #0878F9;
 
     /* Status */
     --success: #059669;
@@ -113,10 +113,10 @@
     @apply px-5 py-2.5 text-sm h-10;
   }
   .btn-primary {
-    @apply bg-[#E53935] hover:bg-[#C62828] active:bg-[#B71C1C] text-white shadow-sm focus-visible:ring-red-500;
+    @apply bg-[#0878F9] hover:bg-[#0660CC] active:bg-[#054FB0] text-white shadow-sm focus-visible:ring-blue-500;
   }
   .btn-dark {
-    @apply bg-[#0F1115] hover:bg-black text-white shadow-sm focus-visible:ring-slate-700;
+    @apply bg-[#0B1730] hover:bg-[#0d1e3d] text-white shadow-sm focus-visible:ring-slate-700;
   }
   .btn-secondary {
     @apply bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-200 shadow-xs focus-visible:ring-slate-400;
@@ -138,21 +138,21 @@
 
   /* ---- Form inputs ---- */
   .input {
-    @apply w-full h-9 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400
-           focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-[#E53935] transition-colors duration-150
+    @apply w-full h-9 px-3 text-sm bg-white border border-[#DCE5F2] rounded-lg text-[#0B1730] placeholder:text-slate-400
+           focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0878F9] transition-colors duration-150
            disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed;
   }
   .input-lg {
     @apply h-10 px-3.5 text-sm;
   }
   .textarea {
-    @apply w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400
-           focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-[#E53935] transition-colors duration-150
+    @apply w-full px-3 py-2.5 text-sm bg-white border border-[#DCE5F2] rounded-lg text-[#0B1730] placeholder:text-slate-400
+           focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0878F9] transition-colors duration-150
            disabled:bg-slate-50 resize-none;
   }
   .select {
-    @apply w-full h-9 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900
-           focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-[#E53935] transition-colors duration-150
+    @apply w-full h-9 px-3 text-sm bg-white border border-[#DCE5F2] rounded-lg text-[#0B1730]
+           focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0878F9] transition-colors duration-150
            appearance-none cursor-pointer;
   }
   .label {
@@ -232,11 +232,12 @@
   }
   .nav-item.active {
     background: var(--sidebar-active);
-    color: var(--sidebar-text-active);
-    border-left: 2px solid var(--brand);
+    color: #0878F9;
+    border-left: 2px solid #0878F9;
+    font-weight: 600;
   }
   .nav-item.active svg {
-    color: var(--brand);
+    color: #0878F9;
   }
 
   /* ---- Modal ---- */

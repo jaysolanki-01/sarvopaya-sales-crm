@@ -143,11 +143,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* ═══ DESKTOP SIDEBAR ═══ */}
       <aside
         className="hidden md:flex w-56 flex-col shrink-0 sticky top-0 h-screen"
-        style={{ background: 'var(--sidebar-bg)' }}
+        style={{ background: 'var(--sidebar-bg)', borderRight: '1px solid var(--sidebar-border)' }}
       >
         {/* Logo */}
         <div className="h-14 flex items-center px-4 shrink-0" style={{ borderBottom: '1px solid var(--sidebar-border)' }}>
-          <SarvopayaLogo size="sm" />
+          <SarvopayaLogo size="sm" className="max-w-[140px]" />
         </div>
 
         {/* Create Lead CTA */}
@@ -182,7 +182,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       className={`nav-item w-full text-left text-[13px] ${isActive ? 'active' : ''}`}
                       style={isActive ? { paddingLeft: '10px' } : {}}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#E53935]' : ''}`} />
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0878F9]' : ''}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -314,7 +314,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               onClick={onOpenAddLead}
               className="btn btn-dark btn-sm text-xs hidden xs:flex"
             >
-              <Plus className="w-3.5 h-3.5 text-[#E53935]" />
+              <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Add Lead</span>
             </button>
 
@@ -326,7 +326,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#E53935] border-2 border-white" />
+                  <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#0878F9] border-2 border-white" />
                 )}
               </button>
 
@@ -360,7 +360,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                             <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</div>
                           </div>
                           {!n.read && (
-                            <div className="mt-1 w-2 h-2 rounded-full bg-[#E53935] shrink-0" />
+                            <div className="mt-1 w-2 h-2 rounded-full bg-[#0878F9] shrink-0" />
                           )}
                         </button>
                       ))
@@ -410,11 +410,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                         onClick={() => { onNavigate(item.id); setMobileMenuOpen(false); }}
                         className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                           isActive
-                            ? 'bg-[#0F1115] text-white'
+                            ? 'bg-[#EAF3FF] text-[#0878F9]'
                             : 'text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        <Icon className={`w-4 h-4 ${isActive ? 'text-[#E53935]' : 'text-slate-400'}`} />
+                        <Icon className={`w-4 h-4 ${isActive ? 'text-[#0878F9]' : 'text-slate-400'}`} />
                         <span>{item.label}</span>
                       </button>
                     );
