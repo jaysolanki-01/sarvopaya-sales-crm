@@ -1,7 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'url';
 import path from 'path';
 import { defineConfig, Plugin } from 'vite';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Discord proxy plugin to forward webhooks server-side without CORS limitations
 function discordWebhookProxyPlugin(): Plugin {
